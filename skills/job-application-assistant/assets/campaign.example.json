@@ -6,7 +6,10 @@
   "candidate_file": "RUTA_AL_CANDIDATE_JSON_VERIFICADO",
   "profile": "developer",
   "provider": "gemini",
+  "template": "signature",
   "criteria": {
+    "accept_transferable_experience": true,
+    "allow_equivalent_education": true,
     "search_languages": ["es", "en"],
     "search_terms": ["software developer", "desarrollador de software", "full stack developer", "desarrollador full stack"],
     "remote_from_countries": ["Colombia"],
@@ -27,7 +30,7 @@
   "application_answers": {
     "availability": {"value": null, "verified": false},
     "salary_expectation": {"value": null, "currency": null, "period": null, "verified": false},
-    "salary_policy": {"mode": "verified_only", "minimum": null},
+    "salary_policy": {"mode": "verified_only", "minimum": null, "target_percentile": 0.75},
     "work_authorization": {"value": null, "country": null, "verified": false},
     "technology_years": {},
     "reusable_answers": []
@@ -38,6 +41,7 @@
     "authorized_data_categories": [],
     "authorized_ai_provider": null,
     "submit_authorized": false,
+    "recurring_apply_authorized": false,
     "optional_marketing": false
   }
 }

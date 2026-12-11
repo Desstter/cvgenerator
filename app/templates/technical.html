@@ -1,3 +1,17 @@
+{% macro project_section() %}
+  {% if cv.projects %}
+  <h2>{{ "Proyectos" if cv.detected_language == "es" else "Projects" }}</h2>
+  {% for project in cv.projects %}
+  <div class="entry">
+    <span class="entry-title">{{ project.name }}</span>
+    {% if project.url %}<span class="entry-company"> | <a href="{{ project.url }}">{{ project.url }}</a></span>{% endif %}
+    {% if project.description %}<p>{{ project.description }}</p>{% endif %}
+    {% if project.technologies %}<div class="tech">{{ project.technologies | join(', ') }}</div>{% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+{% endmacro %}
 <!DOCTYPE html>
 <html lang="{{ cv.detected_language }}">
 <head>
@@ -74,6 +88,7 @@
   .footer-row td { width: 50%; vertical-align: top; }
   .footer-row td + td { padding-left: 18px; }
   .clearfix { clear: both; }
+{% block skin %}{% endblock %}
 </style>
 </head>
 <body>
@@ -95,6 +110,7 @@
   <div class="summary-card"><p class="summary">{{ cv.summary }}</p></div>
   {% endif %}
 
+{% block featured %}{% endblock %}
   {% if cv.experience %}
   <h2 class="experience-heading">{{ "Experiencia profesional" if cv.detected_language == "es" else "Professional experience" }}</h2>
   {% for exp in cv.experience %}
@@ -106,23 +122,12 @@
     </div>
     {% if exp.location %}<div class="entry-location">{{ exp.location }}</div>{% endif %}
     {% if exp.description %}<ul>{% for line in exp.description.split('\n') %}{% set clean = line.strip().lstrip('-•* ').strip() %}{% if clean %}<li>{{ clean }}</li>{% endif %}{% endfor %}</ul>{% endif %}
-    {% if exp.technologies %}<div class="tech"><b>{{ "Tecnologías" if cv.detected_language == "es" else "Technologies" }}:</b> {{ exp.technologies | join(', ') }}</div>{% endif %}
+    {% if exp.technologies and not hide_role_stack %}<div class="tech"><b>{{ "Tecnologías" if cv.detected_language == "es" else "Technologies" }}:</b> {{ exp.technologies | join(', ') }}</div>{% endif %}
   </div>
   {% endfor %}
   {% endif %}
 
-  {% if cv.projects %}
-  <h2>{{ "Proyectos" if cv.detected_language == "es" else "Projects" }}</h2>
-  {% for project in cv.projects %}
-  <div class="entry">
-    <span class="entry-title">{{ project.name }}</span>
-    {% if project.url %}<span class="entry-company"> | <a href="{{ project.url }}">{{ project.url }}</a></span>{% endif %}
-    {% if project.description %}<p>{{ project.description }}</p>{% endif %}
-    {% if project.technologies %}<div class="tech">{{ project.technologies | join(', ') }}</div>{% endif %}
-  </div>
-  {% endfor %}
-  {% endif %}
-
+{% block projects %}{{ project_section() }}{% endblock %}
   <table class="footer-row"><tr>
     <td>
       {% if cv.education %}

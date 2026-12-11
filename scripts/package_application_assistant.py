@@ -23,7 +23,7 @@ Mensaje de inicio sugerido:
 
 > Usa estas instrucciones para gestionar la campaña de postulaciones indicada en campaign.json. Comprueba identidad, configuración y autorización; retoma el workspace existente. Controla el generador por CLI. Evalúa la oferta, genera el CV, revisa sus hechos y PDF, mejora cuando corresponda y completa la postulación dentro del alcance autorizado. Registra el resultado comprobado. Si solo te pido preparar o probar, conserva las solicitudes como borradores.
 
-El paquete ZIP contiene `generator/` (código local sin perfiles personales) y `job-application-assistant/` (skill, referencias y muestras ficticias). Puedes usar el repositorio original que ya contiene la CLI o el generador del paquete. Crea su entorno Python, configura el proveedor autorizado y ajusta las rutas de campaign.json. La skill puede instalarse copiando su carpeta al directorio de skills del entorno; también puedes usar este documento sin instalarla.
+Coloca campaign.json en la raíz del workspace. Consulta generator/docs/AGENT.md para desplegar la web privada, instalar el plugin MCP, sincronizar o ejecutar un agente. El paquete ZIP contiene `generator/` (código local sin perfiles personales) y `job-application-assistant/` (skill, referencias y muestras ficticias). Puedes usar el repositorio original que ya contiene la CLI o el generador del paquete. Crea su entorno Python, configura el proveedor autorizado y ajusta las rutas de campaign.json. La skill puede instalarse copiando su carpeta al directorio de skills del entorno; también puedes usar este documento sin instalarla.
 
 La CLI genera/revisa/exporta CVs y mantiene el registro. Un agente opera la búsqueda, el llenado y el envío con las herramientas del entorno. La sección de exploración programada explica cómo generar y retomar una cola privada de vacantes con una automatización local.
 
@@ -50,22 +50,24 @@ def build(output):
         bundle.writestr("INSTRUCCIONES_POSTULACIONES.md", text)
         bundle.writestr("generator/docs/POSTULACIONES_PORTABLE.md", text)
         for path in sorted(SKILL.rglob("*")):
-            if path.is_file() and path.suffix in {".md", ".json", ".yaml"}:
+            if path.is_file() and path.suffix in {".md", ".json", ".yaml"} and not path.is_symlink():
                 bundle.write(path, "job-application-assistant/" + path.relative_to(SKILL).as_posix())
+                bundle.write(path, "generator/" + path.relative_to(ROOT).as_posix())
         # Runtime code; importing personal seed data is lazy and never needed by CLI.
         for path in sorted((ROOT / "app").rglob("*.py")):
             relative = path.relative_to(ROOT).as_posix()
             if relative.startswith("app/data/") and relative != "app/data/__init__.py":
                 continue
             bundle.write(path, "generator/" + relative)
-        for folder, extensions in (("app/templates", {".html"}), ("app/static/icons", {".svg"})):
+        for folder, extensions in (("app/templates", {".html"}), ("app/static", {".svg", ".js", ".css", ".html"})):
             for path in sorted((ROOT / folder).rglob("*")):
                 if path.is_file() and path.suffix in extensions:
                     bundle.write(path, "generator/" + path.relative_to(ROOT).as_posix())
-        for filename in ("requirements.txt", ".env.example", "AGENTS.md"):
+        for filename in ("requirements.txt", "requirements.lock.txt", ".env.example", "AGENTS.md", "pyproject.toml",
+                         "app/data/job_opportunities.json", "plugin.json", "mcp.json", ".mcp.json",
+                         ".codex-plugin/plugin.json", ".claude-plugin/plugin.json", "docs/AGENT.md"):
             bundle.write(ROOT / filename, "generator/" + filename)
-        for filename in ("scripts/compare_models.py", "docs/COMPARACION_MODELOS.md"):
-            bundle.write(ROOT / filename, "generator/" + filename)
+
     return {"manual": str(manual), "archive": str(archive), "contains_personal_profiles": False}
 
 

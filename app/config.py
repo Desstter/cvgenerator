@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings
 from pathlib import Path
+from pydantic import Field
 
 
 class Settings(BaseSettings):
@@ -33,6 +34,7 @@ class Settings(BaseSettings):
     gemini_max_tokens: int = 32768
 
     max_upload_size_mb: int = 10
+    signature_accent: str = Field(default="#10645e", pattern=r"^#[0-9a-fA-F]{6}$")
     default_template: str = "modern"
 
     # Second AI pass that critiques and rewrites the weakest bullets/summary.
@@ -40,6 +42,8 @@ class Settings(BaseSettings):
     refine_pass: bool = True
 
     base_dir: Path = Path(__file__).resolve().parent.parent
+    cv_workspace: Path | None = None
+    cv_require_owner: bool = False
     cv_data_dir: Path = base_dir / "app" / "data"
     uploads_dir: Path = base_dir / "uploads"
     outputs_dir: Path = base_dir / "outputs"
@@ -51,6 +55,13 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+if settings.cv_workspace:
+    root = settings.cv_workspace.expanduser().resolve()
+    settings.cv_workspace = root
+    settings.cv_data_dir = root / "data"
+    settings.uploads_dir = root / "uploads"
+    settings.saved_dir = root / "saved"
+    settings.outputs_dir = root / "generated"
 settings.cv_data_dir.mkdir(parents=True, exist_ok=True)
 settings.uploads_dir.mkdir(exist_ok=True)
 settings.outputs_dir.mkdir(exist_ok=True)

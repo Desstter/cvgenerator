@@ -58,7 +58,7 @@ _DEGREE_TO_EN = {
     "tecnico en programacion de software": "Software Programming Technician (Técnico en Programación de Software)",
 }
 
-ALLOWED_TEMPLATES = {"modern", "classic", "technical", "bilingual"}
+ALLOWED_TEMPLATES = {"modern", "classic", "signature", "technical", "bilingual"}
 
 _WORD_RE = re.compile(r"[A-Za-zÁÉÍÓÚáéíóúñÑ]+")
 _DASH_RE = re.compile(r"[‐‑‒–—―]")
@@ -226,7 +226,7 @@ def verify_pdf_content(path: Path, cv: CVData, template_name: str, max_pages: in
     for entry in cv.experience:
         expected.extend([entry.company, entry.title, entry.dates])
         expected.extend(line.strip().lstrip("-•* ").strip() for line in entry.description.splitlines())
-    if template_name in {"modern", "classic", "technical"}:
+    if template_name in {"modern", "classic", "signature", "technical"}:
         expected.extend([cv.contact.website, cv.contact.github])
         for project in cv.projects:
             expected.extend([project.name, project.description])
@@ -260,6 +260,7 @@ def generate_pdf_from_template(
         cv=cv,
         matched_keywords=matched_keywords or [],
         icons_dir=icons_dir,
+        accent=settings.signature_accent,
     )
 
     output_path = settings.outputs_dir / _build_filename(cv, job_title)

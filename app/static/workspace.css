@@ -1,0 +1,35 @@
+body { --primary:#152c3b; --border:#d8e1e4; --bg:#f2f5f5; --radius:12px; }
+.container { max-width:1010px; }
+header { text-align:left; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
+header h1 { font-size:32px; letter-spacing:-1px; }
+header small, .workspace-metrics span { display:block; text-transform:uppercase; font-size:11px; font-weight:650; letter-spacing:1px; }
+header small { color:var(--accent); margin-bottom:6px; }
+header label { font-size:12px; color:#56636e; }
+header select { margin-top:4px; font-size:14px; }
+.card { border:1px solid var(--border); box-shadow:none; }
+.workspace-metrics { display:grid; grid-template-columns:repeat(4,1fr); background:var(--primary); border-radius:12px; color:white; overflow:hidden; }
+.workspace-metrics div { padding:17px 22px; border-right:1px solid #ffffff25; }
+.workspace-metrics div:first-child { background:var(--accent); }
+.workspace-metrics strong { font-size:28px; font-weight:600; font-variant-numeric:tabular-nums; }
+.workspace-metrics span { color:#e5eded; margin-top:3px; }
+#workspace-panel { margin-bottom:18px; }
+#workspace-panel details { padding:14px 20px; background:white; border-radius:0 0 12px 12px; font-size:14px; }
+#workspace-panel summary { cursor:pointer; font-weight:600; color:var(--accent); }
+#workspace-panel h3 { margin:20px 0 8px; font-size:14px; }
+#workspace-panel ul { list-style:none; max-height:290px; overflow:auto; }
+#workspace-panel li { display:flex; gap:12px; padding:12px 0; border-top:1px solid var(--border); align-items:center; }
+#workspace-panel li strong { flex:1; font-weight:500; overflow-wrap:anywhere; }
+#workspace-panel li span, #scout-date { color:#526575; font-size:12px; font-weight:400; }
+#workspace-panel li a { color:var(--accent); }
+.paired #clear-history-btn,.paired .history-del { display:none; }
+.history-list, #history-list { max-height:610px; overflow:auto; }
+#job-desc { min-height:155px; }
+@media(max-width:650px){
+  .container { padding:18px 12px; }
+  header h1 { font-size:23px; }
+  .workspace-metrics { grid-template-columns:repeat(2,1fr); }
+  .workspace-metrics div { padding:12px; }
+  #workspace-panel li,.history-row,.history-right { flex-wrap:wrap; }
+  #workspace-panel li strong { flex-basis:100%; }
+  .card { padding:16px; }
+}

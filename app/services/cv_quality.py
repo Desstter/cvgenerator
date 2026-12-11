@@ -22,6 +22,12 @@ def editorial_issues(cv: CVData) -> list[str]:
     if len(cv.summary) > 550:
         issues.append("Summary is long; keep the strongest two or three sentences.")
 
+    summary_words = re.findall(r"\w+", cv.summary.casefold())
+    summary_phrases = {tuple(summary_words[i:i + 7]) for i in range(len(summary_words) - 6)}
+    for project in cv.projects:
+        words = re.findall(r"\w+", project.description.casefold())
+        if any(tuple(words[i:i + 7]) in summary_phrases for i in range(len(words) - 6)):
+            issues.append("Project repeats the summary. Lead with a complementary outcome.")
     seen: set[str] = set()
     for role_index, role in enumerate(cv.experience):
         bullets = [line.strip() for line in role.description.splitlines() if line.strip()]

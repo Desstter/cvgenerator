@@ -13,7 +13,8 @@ from typing import Optional
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.models.schemas import (CVData, JobDescription, AdaptationResult, BaseCVStore,
@@ -36,6 +37,7 @@ from app.services.base_cv_store import (
     list_profile_definitions,
 )
 from app.services.ats_optimizer import analyze_keyword_match, reorder_skills
+from app.services.positioning import select_evidence, apply_project_copy
 from app.services.cv_compactor import compact_one_bullet
 from app.services.cv_quality import editorial_issues, evidence_questions
 from app.services.pdf_generator import ALLOWED_TEMPLATES, generate_pdf_from_template
@@ -86,6 +88,31 @@ def _cleanup_old_outputs():
                 f.unlink(missing_ok=True)
         except OSError:
             pass
+
+
+@app.middleware("http")
+async def workspace_access(request, call_next):
+    # Enable only behind a loopback proxy that overwrites this header after authentication.
+    if settings.cv_require_owner and request.headers.get("X-MH-Analytics-Owner") != "1":
+        return JSONResponse({"detail": "Private workspace"}, status_code=403)
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "private, no-store"
+        if (settings.cv_workspace and request.method in {"POST", "PUT"} and response.status_code < 300
+                and request.url.path != "/api/analyze"):
+            from app.sync import auto_sync
+            await run_in_threadpool(auto_sync, settings.cv_workspace)
+    return response
+
+
+@app.get("/api/activity")
+def get_activity(profile: str = "developer"):
+    from app.services.activity import activity
+    _profile_or_400(profile)
+    if not settings.cv_workspace:
+        return {"profile": profile, "cvs": sum(row["profile_id"] == profile for row in load_history()),
+                "counts": {}, "recent": [], "latest_cvs": [], "scout": [], "paired": False}
+    return activity(settings.cv_workspace, profile, load_history())
 
 
 @app.get("/")
@@ -200,6 +227,9 @@ def adapt_cv_endpoint(
             provider = get_provider(provider_name or None)
 
         cv = cv_for_generation(store, cv)
+        positioning = {}
+        if profile_type == "developer" and not confirmed_cv_json:
+            positioning = select_evidence(store, cv, job_description)
         if excluded_cv_mentions(store, cv):
             raise ValueError("The source CV still mentions work excluded by this candidate's profile")
 
@@ -231,6 +261,8 @@ def adapt_cv_endpoint(
         else:
             log_event("ai", "Refine pass disabled in config — skipping AI pass 2/2")
 
+        if positioning:
+            apply_project_copy(store, cv, adapted_cv, positioning["focus"])
         adapted_cv = sanitize_adaptation(cv, adapted_cv, profile_type=profile_type)
         if excluded_cv_mentions(store, adapted_cv):
             raise ValueError("The generated CV mentions work excluded by this candidate's profile")
@@ -332,6 +364,7 @@ def adapt_cv_endpoint(
                 "adapted_cv": adapted_cv.model_dump(exclude={"raw_markdown"}),
                 "ai_first_pass_cv": first_pass_cv.model_dump(exclude={"raw_markdown"}),
                 "job_description": job_description,
+                "positioning": positioning,
                 "job_analysis": job.model_dump(),
                 "real_context": real_context,
                 "provider": provider_name or settings.ai_provider,
@@ -406,13 +439,22 @@ def base_cv_pdf(profile: str = "developer", template: str = ""):
         raise HTTPException(422, "The base CV still mentions work excluded by this candidate's profile")
     selected_template = definition.default_template if definition.one_page_required else (template or definition.default_template)
     title = "Bilingual_Customer_Service" if definition.profile_type == "bpo" else ""
-    output_path = generate_pdf_from_template(
-        cv,
-        matched_keywords=[],
-        template_name=selected_template,
-        job_title=title,
-        max_pages=definition.max_pages,
-    )
+    if selected_template not in ALLOWED_TEMPLATES:
+        raise HTTPException(400, "Choose a supported PDF template")
+    if selected_template == "signature" and definition.profile_type == "developer":
+        cv.skills = cv.skills[:16]
+        cv.skill_categories = []
+    while True:
+        try:
+            output_path = generate_pdf_from_template(
+                cv, matched_keywords=[], template_name=selected_template,
+                job_title=title, max_pages=definition.max_pages,
+            )
+            break
+        except ValueError as exc:
+            if (selected_template != "signature" or "requires at most" not in str(exc)
+                    or not compact_one_bullet(cv, JobDescription(raw_text=""))):
+                raise HTTPException(422, str(exc)) from exc
     return FileResponse(
         str(output_path),
         media_type="application/pdf",
@@ -431,6 +473,8 @@ async def get_base_cv_data(profile: str = "developer"):
 async def update_base_cv_data(store: BaseCVStore, profile: str = "developer"):
     """Persist edits to the base CV store."""
     _profile_or_400(profile)
+    if settings.cv_workspace and load_base_cv(profile).cv.contact != store.cv.contact:
+        raise HTTPException(409, "Use a separate workspace to change candidate identity")
     critical = critical_cv_errors(store.cv)
     if critical:
         raise HTTPException(400, {"message": "Base CV is incomplete", "errors": critical})
@@ -572,6 +616,8 @@ def revise_history_entry(record_id: str, edited_cv: CVData):
 
 @app.delete("/api/history/{record_id}")
 async def delete_history_entry(record_id: str):
+    if settings.cv_workspace and (settings.cv_workspace / ".sync.json").exists():
+        raise HTTPException(409, "Paired workspaces keep their evidence and PDF history")
     deleted = delete_application(record_id)
     if not deleted:
         raise HTTPException(404, "Record not found")

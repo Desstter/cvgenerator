@@ -86,6 +86,8 @@ def load_base_cv(profile_id: str = "developer") -> BaseCVStore:
     definition = get_profile_definition(profile_id)
     store_file = PROFILE_FILES[profile_id]
     if not store_file.exists():
+        if settings.cv_workspace:
+            raise ValueError("Initialize this profile explicitly for the selected workspace")
         packaged_file = PACKAGED_DATA_DIR / store_file.name
         if packaged_file != store_file and packaged_file.exists():
             store = BaseCVStore.model_validate_json(packaged_file.read_text(encoding="utf-8"))
@@ -107,6 +109,13 @@ def load_base_cv(profile_id: str = "developer") -> BaseCVStore:
 
 def save_base_cv(store: BaseCVStore, profile_id: str | None = None) -> BaseCVStore:
     """Persist exactly one profile, preventing cross-profile overwrites."""
+    from app.services.workspace import workspace_lock
+    get_profile_definition(profile_id or store.profile_id)
+    with workspace_lock(PROFILE_FILES[profile_id or store.profile_id].parent):
+        return _save_base_cv(store, profile_id)
+
+
+def _save_base_cv(store, profile_id):
     target_id = profile_id or store.profile_id
     definition = get_profile_definition(target_id)
     if store.profile_id not in (target_id, ""):
@@ -140,6 +149,7 @@ def build_real_context(store: BaseCVStore) -> str:
         f"PROFILE TYPE: {store.profile_type}",
         "Everything below is verified source material. Do not invent beyond it.",
     ]
+    lines.extend(f"Candidate (no employer attribution): {fact}" for fact in store.profile_facts)
     for company, ctx in store.experience_context.items():
         lines.append(f"\n--- {company} ---")
         if ctx.real_technologies:

@@ -44,7 +44,7 @@ baseCvBtn.addEventListener('click', () => {
 
 profileSelect.addEventListener('change', async () => {
   const isBpo = profileSelect.value === 'bilingual_customer_service';
-  templateSelect.value = isBpo ? 'bilingual' : 'technical';
+  templateSelect.value = isBpo ? 'bilingual' : 'signature';
   templateSelect.disabled = isBpo;
   baseCvBtn.textContent = isBpo ? 'Download Bilingual CV' : 'Download PDF';
   jobDesc.placeholder = isBpo
@@ -54,6 +54,7 @@ profileSelect.addEventListener('change', async () => {
   cvStore = null;
   if (cvEditor.style.display !== 'none') await loadCvStore();
   await loadOpportunities();
+  await loadHistory();
 });
 
 let opportunityCatalog = [];
@@ -773,7 +774,7 @@ async function loadHistory() {
     const res = await fetch('/api/history');
     if (!res.ok) return;
     const entries = await res.json();
-    renderHistory(entries);
+    renderHistory(entries.filter(item => item.profile_id === profileSelect.value));
   } catch (_) {}
 }
 
@@ -1159,6 +1160,8 @@ async function saveCvStore(refs, saveBtn) {
       detected_language: cvStore.cv.detected_language || 'es',
     },
     experience_context,
+    profile_facts: cvStore.profile_facts || [],
+    project_angles: cvStore.project_angles || {},
     excluded_projects: cvStore.excluded_projects || [],
   };
 

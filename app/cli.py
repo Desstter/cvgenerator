@@ -53,6 +53,7 @@ def configure_workspace(path):
     loaded = sys.modules.get("app.config")
     if loaded and loaded.settings.cv_data_dir.resolve() != root / "data":
         raise ValueError("Use a fresh CLI process when changing candidate workspace")
+    os.environ["CV_WORKSPACE"] = str(root)
     root.mkdir(parents=True, exist_ok=True)
     return root
 
@@ -289,8 +290,21 @@ def parser():
     generate.add_argument("--job", required=True, type=Path)
     generate.add_argument("--provider", choices=("claude", "openai", "gemini", "deepseek"))
     generate.add_argument("--model", help="Exact model ID; Gemini fallback is disabled for reproducible comparisons")
-    generate.add_argument("--template", choices=("modern", "classic", "technical", "bilingual"))
+    generate.add_argument("--template", choices=("modern", "classic", "technical", "signature", "bilingual"))
+    plan = commands.add_parser("plan", help="Preview positioning and verified project evidence without AI")
+    plan.add_argument("--job", type=Path, required=True)
     commands.add_parser("history")
+    runner = commands.add_parser("run-agent", help="Run one noninteractive agent session")
+    runner.add_argument("--agent", choices=("codex", "claude"), required=True)
+    runner.add_argument("--mode", choices=("scout", "prepare", "apply"), default="scout")
+    runner.add_argument("--dry-run", action="store_true")
+    commands.add_parser("activity", help="Compact application, scout and CV summary")
+    decision = commands.add_parser("decide", help="Record a form decision without submitting")
+    decision.add_argument("--question", type=Path, required=True)
+    decision.add_argument("--apply", action="store_true", help="Actual authorized apply run")
+    commands.add_parser("sync", help="Synchronize a paired private workspace over SSH")
+    serve = commands.add_parser("serve", help="Local web app on this exact workspace")
+    serve.add_argument("--port", type=int, default=8000)
     inspect = commands.add_parser("inspect", help="Read-back PDF QA, factual review, coverage and editable CV")
     inspect.add_argument("--record", required=True)
     revise = commands.add_parser("revise", help="Re-render edited CVData JSON, without another AI call")
@@ -342,6 +356,15 @@ def execute(args):
         save_base_cv(store, args.profile)
         return {"workspace": str(root), "profile_id": args.profile, "candidate_file": str(target), "initialized": True}
     store = require_candidate(root, args.profile)
+    if args.command == "serve":
+        import uvicorn
+        uvicorn.run("app.main:app", host="127.0.0.1", port=args.port)
+        return {"stopped": True}
+    if args.command == "sync":
+        from app.sync import synchronize
+        result = synchronize(root)
+        (root / ".sync-pending").unlink(missing_ok=True)
+        return result
     if args.command == "profile-update":
         from app.models.schemas import BaseCVStore
         from app.services.base_cv_store import save_base_cv
@@ -356,19 +379,45 @@ def execute(args):
         return {"profile_id": args.profile, "updated": True, "revision_dir": str(root / "data" / "revisions")}
     if args.command == "profile":
         return store.model_dump(exclude={"cv": {"raw_markdown"}})
+    if args.command == "run-agent":
+        from app.runner import run
+        return run(root, args.agent, args.mode, args.dry_run)
+    if args.command == "activity":
+        from app.services.activity import activity
+        from app.services.history import load_history
+        return activity(root, args.profile, load_history())
+    if args.command == "decide":
+        from app.services.decisions import decide, Question
+        return decide(root, args.profile, Question.model_validate(read_json(args.question)), args.apply)
     if args.command == "applications":
         path = root / "applications.json"
         return read_json(path) if path.exists() else []
     if args.command == "track":
-        return track_application(root, args)
+        from app.services.workspace import workspace_lock
+        with workspace_lock(root / 'data'):
+            return track_application(root, args)
     if args.command == "history":
         from app.services.history import load_history
         return [{key: value for key, value in item.items() if key != "snapshot"}
                 for item in load_history() if item["profile_id"] == args.profile]
+    if args.command == "plan":
+        from app.services.base_cv_store import cv_for_generation, excluded_cv_mentions
+        from app.services.positioning import select_evidence
+        job = args.job.read_text(encoding="utf-8-sig").strip()
+        if not job or store.profile_type != "developer":
+            raise ValueError("Provide a developer job description")
+        cv = cv_for_generation(store)
+        result = select_evidence(store, cv, job)
+        if excluded_cv_mentions(store, cv):
+            raise ValueError("Selected evidence mentions excluded work")
+        return {**result, "evidence": [p.description for p in cv.projects]}
     if args.command == "generate":
+        config = read_json(root / "campaign.json") if (root / "campaign.json").exists() else {}
+        if config and config.get("profile") != args.profile:
+            config = {}
         if args.model:
             from app.config import settings
-            selected = args.provider or settings.ai_provider
+            selected = args.provider or config.get("provider") or settings.ai_provider
             setattr(settings, {"claude": "claude_model", "openai": "openai_model", "gemini": "gemini_model", "deepseek": "deepseek_model"}[selected], args.model)
             if selected == "gemini":
                 settings.gemini_fallback_models = []
@@ -379,7 +428,8 @@ def execute(args):
             raise ValueError("Job description is empty")
         definition = get_profile_definition(args.profile)
         return api.adapt_cv_endpoint(job_description=job, file=None,
-            template=args.template or definition.default_template, provider_name=args.provider or "",
+            template=args.template or config.get("template") or definition.default_template,
+            provider_name=args.provider or config.get("provider") or "",
             profile_id=args.profile, confirmed_cv_json="")
     record = record_for(args.record, args.profile)
     if args.command == "inspect":
@@ -422,6 +472,9 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         result = execute(args)
+        if args.command in {"generate", "revise", "confirm", "track", "profile-update", "decide"}:
+            from app.sync import auto_sync
+            auto_sync(args.workspace.expanduser().resolve())
         if args.json_out:
             write_json(args.json_out, result)
         print(json.dumps(result, ensure_ascii=False, indent=2))

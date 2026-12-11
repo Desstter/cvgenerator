@@ -1,0 +1,26 @@
+{% extends "technical.html" %}
+{% set hide_role_stack = true %}
+{% block skin %}
+  @page { size: A4; margin: 1.1cm 1.45cm; }
+  body { font-family: Arial, sans-serif; font-size: 10.7pt; color: #1e3141; line-height: 1.42; }
+  .header { border-top: 4px solid {{ accent }}; border-bottom: 0; padding-top: 9px; }
+  h1 { font-size: 22pt; letter-spacing: -.5px; }
+  .contact { font-size: 8.6pt; }
+  h2, .experience-heading { color: {{ accent }}; font-size: 9pt; letter-spacing: 1.4px;
+      border-bottom: 1px solid #c6d7d5; margin-top: 13px; padding-bottom: 2px; }
+  .summary-card { background: white; border: 0; padding: 1px 0; }
+  .entry-title { font-size: 11pt; }
+  .entry-company, .school, .skill-label, a { color: {{ accent }}; }
+  .entry-location { display:none; }
+  .entry { margin-top: 5px; }
+  .entry-dates, .tech { font-size: 8.6pt; }
+  li { margin-bottom: 3px; }
+  .skills td { font-size: 9pt; }
+  .skills .skill-label { width: 26%; }
+  .education .entry-dates { float:none; display:block; }
+  .featured { margin-top:8px; background: #f1f6f5; padding: 1px 9px 7px; border-left: 2px solid {{ accent }}; }
+  .featured h2 { margin-top: 5px; border:none; padding:0; }
+  .featured .entry { margin-top: 0; }
+{% endblock %}
+{% block featured %}{% if cv.projects %}<div class="featured">{{ project_section() }}</div>{% endif %}{% endblock %}
+{% block projects %}{% endblock %}

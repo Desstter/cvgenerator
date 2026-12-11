@@ -23,3 +23,8 @@ workspaces/
 !docs/*.md
 !skills/**/*.md
 !AGENTS.md
+
+.venv*/
+.sync*
+*.lock
+work/

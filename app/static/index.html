@@ -3,15 +3,35 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/static/icons/web.svg">
   <title>CV Generator — Evidence-first CVs</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/workspace.css">
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>My CV Generator</h1>
-      <p>Your CV is the source. Paste a job description, review the evidence and generate a tailored PDF.</p>
+      <div>
+        <small id="workspace-state">CV workspace</small>
+        <h1>Application desk</h1>
+      </div>
+      <label>Theme<select id="palette"><option value="jade">Jade</option><option value="ink">Ink</option><option value="plum">Plum</option></select></label>
     </header>
+    <section id="workspace-panel" hidden>
+      <div class="workspace-metrics">
+        <div><strong id="sent-count"></strong><span>Confirmed</span></div>
+        <div><strong id="cv-count"></strong><span>CV versions</span></div>
+        <div><strong id="short-count"></strong><span>Latest shortlist</span></div>
+        <div><strong id="pending-count"></strong><span>Check receipt</span></div>
+      </div>
+      <details id="workspace-details">
+        <summary>Shortlist and application activity</summary>
+        <h3>Latest search &nbsp; <span id="scout-date"></span></h3>
+        <ul id="scout-jobs"></ul>
+        <h3>Recent applications</h3>
+        <ul id="recent-jobs"></ul>
+      </details>
+    </section>
 
     <div class="error-msg" id="error-msg">
       <div class="error-msg-text" id="error-msg-text"></div>
@@ -82,6 +102,7 @@
         <div class="option-group">
           <label>Template</label>
           <select id="template-select">
+            <option value="signature">Signature · Project first</option>
             <option value="technical">Technical One-Page</option>
             <option value="modern">Modern</option>
             <option value="classic">Classic</option>
@@ -248,5 +269,6 @@
   </div>
 
   <script src="/static/app.js"></script>
+  <script src="/static/workspace.js"></script>
 </body>
 </html>

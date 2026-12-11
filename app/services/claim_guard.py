@@ -36,6 +36,7 @@ TRANSFERABLE_SIGNALS = {
 }
 
 KNOWN_TECH_TERMS = (
+    "spark", "airflow", "snowflake", "databricks", "kafka", "dbt", "bigquery", "pyspark",
     "python", "django", "flask", "fastapi", "pytest", "javascript", "typescript",
     "react", "react native", "vue", "angular", "next.js", "node.js", "express",
     "nestjs", "java", "spring boot", ".net", "c#", "php", "laravel", "wordpress",
@@ -127,7 +128,8 @@ def _review_mutable_claims(original: CVData, adapted: CVData, real_context: str)
     review_items: list[dict[str, str]] = []
     global_source = _cv_text(original) + " " + real_context.lower()
     records = [("summary", adapted.summary, original.summary, global_source,
-                [original.summary, *[exp.description for exp in original.experience]])]
+                [original.summary, *[exp.description for exp in original.experience],
+                 *[project.description for project in original.projects]])]
     for index, new in enumerate(adapted.experience):
         if index >= len(original.experience):
             continue
@@ -249,6 +251,7 @@ def sanitize_developer_adaptation(original: CVData, adapted: CVData) -> CVData:
     safe.education = original.education
     safe.languages = original.languages
     safe.certifications = original.certifications
+    safe.headline = original.headline
     safe.summary = _limit_sentences(safe.summary, 2)
     safe.skills = _ordered_verified_skills(original, safe)
 
@@ -401,6 +404,8 @@ def review_developer_claims(original: CVData, adapted: CVData, real_context: str
         adapted.contact == original.contact
         and adapted.education == original.education
         and adapted.languages == original.languages
+        and adapted.headline == original.headline
+        and adapted.certifications == original.certifications
         and len(adapted.experience) == len(original.experience)
         and all(
             new.company == old.company

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "cv-workspace": {
+      "type": "stdio",
+      "command": "cv-agent-mcp",
+      "args": []
+    }
+  }
+}

@@ -131,7 +131,7 @@ REVIEW PASS — find and FIX these problems:
    requirement from the job ({skills_str}) that appears NOWHERE else in the CV descriptions.
    If so, keep that term in the rewritten text — rephrase around it, never drop it.
 4. REDUNDANCY: two bullets saying the same thing → merge into the stronger one.
-5. SUMMARY: if it exceeds 3 sentences or contains filler ("passionate", "results-driven",
+5. SUMMARY: if it exceeds 2 sentences or contains filler ("passionate", "results-driven",
    "motivated"), tighten it. First sentence = verified role and core strengths;
    mention years only if the source states them.
 6. BURIED LEDE: within each role, the bullet most relevant to "{job_title}" must come first.

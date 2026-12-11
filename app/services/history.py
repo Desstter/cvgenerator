@@ -1,13 +1,12 @@
 import json
 import os
-import threading
 import uuid
 from datetime import datetime
-from pathlib import Path
+
 from app.config import settings
+from app.services.workspace import workspace_lock
 
 HISTORY_FILE = settings.cv_data_dir / "history.json"
-_history_lock = threading.Lock()
 
 
 def _write_history(history: list[dict]) -> None:
@@ -24,10 +23,10 @@ def _write_history(history: list[dict]) -> None:
 def load_history() -> list[dict]:
     if not HISTORY_FILE.exists():
         return []
-    try:
-        return json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
-        return []
+    history = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+    if not isinstance(history, list):
+        raise ValueError("Invalid history. Refusing to overwrite it")
+    return history
 
 
 def save_application(
@@ -60,7 +59,7 @@ def save_application(
         "outcome": "draft",
         "notes": "",
     }
-    with _history_lock:
+    with workspace_lock(HISTORY_FILE.parent):
         history = load_history()
         history.insert(0, record)
         _write_history(history)
@@ -72,7 +71,7 @@ def load_application(record_id: str) -> dict | None:
 
 
 def confirm_application(record_id: str) -> bool:
-    with _history_lock:
+    with workspace_lock(HISTORY_FILE.parent):
         history = load_history()
         for record in history:
             if record.get("id") == record_id:
@@ -83,7 +82,7 @@ def confirm_application(record_id: str) -> bool:
 
 
 def update_application_feedback(record_id: str, outcome: str, notes: str) -> bool:
-    with _history_lock:
+    with workspace_lock(HISTORY_FILE.parent):
         history = load_history()
         for record in history:
             if record.get("id") == record_id:
@@ -95,7 +94,7 @@ def update_application_feedback(record_id: str, outcome: str, notes: str) -> boo
 
 
 def delete_application(record_id: str) -> bool:
-    with _history_lock:
+    with workspace_lock(HISTORY_FILE.parent):
         history = load_history()
         new_history = [r for r in history if r["id"] != record_id]
         if len(new_history) == len(history):

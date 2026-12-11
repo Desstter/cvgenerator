@@ -1,0 +1,6 @@
+{
+  "name": "cv-workspace",
+  "version": "1.0.0",
+  "description": "Prepare CVs and track verified applications.",
+  "mcpServers": "./.mcp.json"
+}

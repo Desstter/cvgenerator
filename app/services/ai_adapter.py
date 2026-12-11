@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception
 
 from app.config import settings
+from app.services.positioning import direction
 from app.services.event_log import log_event
 from app.models.schemas import CVData, JobDescription, ExperienceEntry, ProjectEntry, SkillCategory
 from app.prompts.system_prompt import SYSTEM_PROMPT, get_system_prompt
@@ -590,6 +591,8 @@ def analyze_and_adapt(
         profile_type=profile_type,
     )
 
+    if profile_type == "developer":
+        prompt += direction(cv, job_text)
     data = provider.chat_json(get_system_prompt(profile_type), prompt, schema=ANALYZE_ADAPT_SCHEMA)
     data = _clean_none_values(data)
     data = _strip_markdown(data)
@@ -708,6 +711,8 @@ def refine_cv(
             if source_cv else "",
             real_context=real_context,
         )
+        if profile_type == "developer":
+            prompt += direction(source_cv or adapted, job.raw_text or job.title)
         data = provider.chat_json(get_system_prompt(profile_type), prompt, schema=REFINE_SCHEMA)
         data = _strip_markdown(_clean_none_values(data))
 

@@ -78,11 +78,11 @@ BULLET QUALITY RULES (every bullet must earn its 6 seconds of recruiter attentio
   is noise; "reduced p95 response time from 800ms to 200ms by adding Redis caching" is signal.
 
 LENGTH AND STRUCTURE RULES:
-- Summary: maximum 3 sentences. First sentence = verified role identity + core strengths;
+- Summary: maximum 2 sentences. First sentence = verified role identity + core strengths;
   include years only when the source states them.
-  Second/third = the 1-2 differentiators most relevant to THIS job. No filler adjectives
+  Second = the 1-2 differentiators most relevant to THIS job. No filler adjectives
   ("passionate", "motivated", "results-driven" and equivalents are FORBIDDEN).
-- Most recent 1-2 roles: 4-5 bullets. Older roles: 2-3 bullets. Never pad a role to look bigger.
+- Most recent role: 3-4 bullets. Older roles: 2-3 bullets. Never pad a role to look bigger.
 - Order bullets within each role by relevance to the target job, not chronology.
 
 ATS OPTIMIZATION RULES:

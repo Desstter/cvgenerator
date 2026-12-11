@@ -2,6 +2,12 @@
 
 Generador personal de CVs adaptados a una oferta. Usa un perfil editable o importa un PDF, revisa los datos extraídos y genera una versión con Claude, OpenAI o Gemini.
 
+## CV Workspace
+
+Consulta la [guía de instalación y operación](docs/AGENT.md) para usar la web, el agente, la CLI y MCP con el mismo historial. Incluye una instalación reproducible, perfiles aislados, sincronización privada por SSH, decisiones salariales, una plantilla centrada en proyectos y una corrida programable con Codex o Claude Code.
+
+Para la web privada inicializa un candidato y usa `python -m app.cli --workspace RUTA serve`. El modo antiguo sin workspace usa las muestras del repositorio.
+
 ## Stack
 
 Python · FastAPI · Jinja2 · PyMuPDF · xhtml2pdf · Anthropic API · OpenAI API · Google Generative AI
