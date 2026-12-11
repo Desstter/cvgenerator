@@ -1,26 +1,113 @@
-{% extends "technical.html" %}
-{% set hide_role_stack = true %}
-{% block skin %}
-  @page { size: A4; margin: 1.1cm 1.45cm; }
-  body { font-family: Arial, sans-serif; font-size: 10.7pt; color: #1e3141; line-height: 1.42; }
-  .header { border-top: 4px solid {{ accent }}; border-bottom: 0; padding-top: 9px; }
-  h1 { font-size: 22pt; letter-spacing: -.5px; }
-  .contact { font-size: 8.6pt; }
-  h2, .experience-heading { color: {{ accent }}; font-size: 9pt; letter-spacing: 1.4px;
-      border-bottom: 1px solid #c6d7d5; margin-top: 13px; padding-bottom: 2px; }
-  .summary-card { background: white; border: 0; padding: 1px 0; }
-  .entry-title { font-size: 11pt; }
-  .entry-company, .school, .skill-label, a { color: {{ accent }}; }
-  .entry-location { display:none; }
-  .entry { margin-top: 5px; }
-  .entry-dates, .tech { font-size: 8.6pt; }
-  li { margin-bottom: 3px; }
-  .skills td { font-size: 9pt; }
-  .skills .skill-label { width: 26%; }
-  .education .entry-dates { float:none; display:block; }
-  .featured { margin-top:8px; background: #f1f6f5; padding: 1px 9px 7px; border-left: 2px solid {{ accent }}; }
-  .featured h2 { margin-top: 5px; border:none; padding:0; }
-  .featured .entry { margin-top: 0; }
-{% endblock %}
-{% block featured %}{% if cv.projects %}<div class="featured">{{ project_section() }}</div>{% endif %}{% endblock %}
-{% block projects %}{% endblock %}
+{% set es = cv.detected_language == "es" %}
+{% set c = cv.contact %}
+<!DOCTYPE html>
+<html lang="{{ cv.detected_language }}">
+<head>
+<meta charset="UTF-8">
+<title>{{ c.name }} — {{ "Hoja de vida" if es else "Resume" }}</title>
+<style>
+  @page { size: A4; margin: 14mm 16mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body {
+    font-family: Arial, "Liberation Sans", sans-serif;
+    font-size: 12pt; line-height: 1.46; color: #202e43;
+  }
+  a { color: {{ accent }}; text-decoration: none; }
+  header { border-bottom: 1.5pt solid {{ accent }}; padding-bottom: 9pt; }
+  h1 { color: #132944; font-size: 27pt; line-height: 1.12; letter-spacing: -.65pt; }
+  .headline { font-weight: 600; font-size: 13.5pt; margin-top: 4pt; color: {{ accent }}; }
+  .contact { color: #334865; font-size: 10.4pt; margin-top: 6pt; }
+  .contact > span { white-space: nowrap; }
+  .contact > span + span::before { content: "·"; margin: 0 4pt; color: #53667f; }
+  .summary { margin-top: 11pt; font-size: 12pt; }
+  h2 {
+    font-size: 10.5pt; font-weight: 700; letter-spacing: 1.15pt; color: {{ accent }};
+    text-transform: uppercase; margin: 16pt 0 6pt; page-break-after: avoid;
+    display: flex; align-items: center; gap: 10pt;
+  }
+  h2::after { content: ""; height: .7pt; background: #c4cfdf; flex: 1; }
+  .role { margin-top: 12pt; page-break-inside: avoid; }
+  h2 + .role { margin-top: 0; }
+  .position { display: flex; justify-content: space-between; align-items: baseline; gap: 6pt; }
+  h3 { font-size: 12.7pt; line-height: 1.32; color: #112845; }
+  .company { color: {{ accent }}; }
+  .when { font-size: 10.5pt; color: #445773; white-space: nowrap; }
+  ul { padding-left: 15pt; margin-top: 2pt; }
+  li { margin-top: 3.5pt; padding-left: 1pt; }
+  li::marker { color: {{ accent }}; }
+  .skills { font-size: 11pt; }
+  .skill { display: inline-block; }
+  .foot { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18pt; font-size: 10.8pt; }
+  .degree { font-weight: bold; color: #172f4d; }
+  .education + .education { margin-top: 6pt; }
+  {% if tighter_spacing %}
+  body { line-height: 1.39; }
+  .role { margin-top: 9pt; }
+  li { margin-top: 2pt; }
+  h2 { margin: 12pt 0 4pt; }
+  {% endif %}
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ c.name }}</h1>
+  {% if cv.headline %}<p class="headline">{{ cv.headline }}</p>{% endif %}
+  <div class="contact">
+    {%- if c.email %}<span><a href="mailto:{{ c.email }}">{{ c.email }}</a></span>{% endif -%}
+    {%- if c.phone %}<span>{{ c.phone }}</span>{% endif -%}
+    {%- if c.location %}<span>{{ c.location }}</span>{% endif -%}
+    {%- for url in (c.website, c.github, c.linkedin) if url -%}
+    <span><a href="{{ url if url.startswith('http') else 'https://' + url }}">{{ "LinkedIn" if url == c.linkedin else url }}</a></span>
+    {%- endfor -%}
+  </div>
+</header>
+{% if cv.summary %}<p class="summary">{{ cv.summary }}</p>{% endif %}
+{% if cv.experience %}
+<h2>{{ "Experiencia profesional" if es else "Professional experience" }}</h2>
+{% for exp in cv.experience %}
+<div class="role">
+  <div class="position">
+    <h3>{{ exp.title }}{% if exp.company %}<span class="company"> · {{ exp.company }}</span>{% endif %}</h3>
+    <span class="when">{{ exp.dates }}</span>
+  </div>
+  <ul>
+  {% for line in exp.description.splitlines() %}
+    {% set clean = line.strip().lstrip('-•* ').strip() %}
+    {% if clean %}<li>{{ clean }}</li>{% endif %}
+  {% endfor %}
+  </ul>
+</div>
+{% endfor %}
+{% endif %}
+{% if cv.projects %}
+<h2>{{ "Proyectos" if es else "Projects" }}</h2>
+{% for project in cv.projects %}
+<div class="role">
+  <h3>{{ project.name }}{% if project.url %} · <a href="{{ project.url }}">{{ project.url }}</a>{% endif %}</h3>
+  <p>{{ project.description }}</p>
+  {% if project.technologies %}<p class="skills">{{ project.technologies | join(" · ") }}</p>{% endif %}
+</div>
+{% endfor %}
+{% endif %}
+{% if cv.skills %}
+<h2>{{ "Competencias técnicas" if es else "Technical skills" }}</h2>
+<p class="skills">{% for skill in cv.skills %}<span class="skill">{{ skill }}{% if not loop.last %} &nbsp;·{% endif %}</span> {% endfor %}</p>
+{% endif %}
+{% if cv.certifications %}
+<h2>{{ "Certificaciones" if es else "Certifications" }}</h2>
+<p>{{ cv.certifications | join(" · ") }}</p>
+{% endif %}
+<div class="foot">
+{% if cv.education %}
+  <div><h2>{{ "Formación" if es else "Education" }}</h2>
+  {% for edu in cv.education %}
+    <div class="education"><div class="degree">{{ edu.degree }}</div>{{ edu.institution }}{% if edu.dates %}<span class="when"> · {{ edu.dates }}</span>{% endif %}</div>
+  {% endfor %}</div>
+{% endif %}
+{% if cv.languages %}
+  <div><h2>{{ "Idiomas" if es else "Languages" }}</h2><p>{{ cv.languages | join(" · ") }}</p></div>
+{% endif %}
+</div>
+</body>
+</html>

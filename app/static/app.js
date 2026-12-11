@@ -1162,6 +1162,7 @@ async function saveCvStore(refs, saveBtn) {
     experience_context,
     profile_facts: cvStore.profile_facts || [],
     project_angles: cvStore.project_angles || {},
+    focus_headlines: cvStore.focus_headlines || {},
     excluded_projects: cvStore.excluded_projects || [],
   };
 

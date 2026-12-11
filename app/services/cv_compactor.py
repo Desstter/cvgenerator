@@ -12,6 +12,9 @@ def compact_one_bullet(cv: CVData, job: JobDescription) -> bool:
         if len(bullets) <= minimum:
             continue
         for bullet_index, bullet in enumerate(bullets):
+            # The opening line establishes what the current role or product is.
+            if role_index == 0 and bullet_index == 0:
+                continue
             text = _normalize(bullet)
             score = sum(3 for term in job.required_skills if _fuzzy_match(term, text))
             score += sum(2 for term in job.preferred_skills if _fuzzy_match(term, text))

@@ -41,6 +41,11 @@ JOB ANALYSIS fields (extract from the job description):
 - title: job title
 - company: company name (empty string if not mentioned)
 - required_skills: must-have technical skills
+- Each skill and keyword must be one independently searchable term. Prefer exact tool names
+  and short noun phrases. Extract "Python" and "SQL" separately from "Python and SQL for reporting".
+  Keep proficiency, years, alternatives, qualifications and detailed duties in responsibilities.
+  Do not treat tools in an either/or requirement as independently mandatory. Preserve compound
+  names like "Node.js", "CI/CD" or "SQL Server" intact.
 - preferred_skills: nice-to-have skills
 - keywords: other important keywords
 - responsibilities: main responsibilities list
@@ -66,7 +71,7 @@ CV ADAPTATION RULES:
   agents, or a named model there. Keep the generic wording unless that employer's evidence
   explicitly identifies the specific technology.
 - PRESERVE: every original job title and technology list exactly
-- SELECT: show only the most relevant verified skills (usually 10-18), with the
+- SELECT: show only the most relevant verified skills (usually 9-12), with the
   strongest matches first. The source inventory is retained separately; never invent skills.
 - CATEGORIZE: group the skills into 3-5 named categories in "skill_categories" (e.g. Languages,
   Frameworks, Cloud & Infrastructure, Databases & Tools). Category names in the job's language.

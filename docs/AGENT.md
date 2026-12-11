@@ -56,7 +56,8 @@ El intercambio comprueba SHA-256 por objeto, incluye perfiles, versiones, PDF as
 
 ## Personalización
 
-- Cambia el tema de la web en Theme. La preferencia se guarda en el navegador. La plantilla `signature` destaca el proyecto antes de los empleos. Ajusta `SIGNATURE_ACCENT="#10645e"` en el .env para el PDF.
+- El perfil admite títulos de especialidad opcionales en `focus_headlines`, por ejemplo `{"data.es": "Desarrollo de software · Datos", "data.en": "Software Development · Data"}`. Se escogen por enfoque e idioma. Si no hay coincidencia se conserva el encabezado del perfil. El texto de la vacante nunca sustituye el título.
+- Cambia el tema de la web en Theme. La preferencia se guarda en el navegador. La plantilla `signature` prioriza la experiencia profesional y usa un cuerpo de 12 puntos. Registra el trabajo independiente con sus fechas como experiencia y reserva Proyectos para trabajos distintos. Si el contenido supera una página, acorta el texto conservando los hechos. Ajusta `SIGNATURE_ACCENT="#204e91"` en el .env para el PDF.
 - El perfil acepta `profile_facts` para hechos globales sin empleador y `project_angles` para evidencia por proyecto. Las claves de enfoque son data, ai, frontend, lead, backend y product. La selección se hace antes de la generación, se conserva en el snapshot y se aplica a las dos pasadas. Las variantes con sufijos .es o .en son textos propuestos para ese idioma. Pasan por la misma revisión de afirmaciones.
 - Antes de usar IA, revisa la selección con plan. Los términos del anuncio no se convierten en experiencia. Para comprobar una corrección usa revise sin volver a pagar por generación. La subida de CV externo ignora el contexto de los proyectos de la persona guardada.
 

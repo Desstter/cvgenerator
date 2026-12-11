@@ -82,7 +82,15 @@ LENGTH AND STRUCTURE RULES:
   include years only when the source states them.
   Second = the 1-2 differentiators most relevant to THIS job. No filler adjectives
   ("passionate", "motivated", "results-driven" and equivalents are FORBIDDEN).
-- Most recent role: 3-4 bullets. Older roles: 2-3 bullets. Never pad a role to look bigger.
+- Use 2-3 bullets for the current role, 2 for the next and one per earlier role. Keep every job.
+- For the one-page layout use 12-21 words per bullet and 26-36 words in the summary.
+- Paid independent work belongs under its existing work experience. Name the commercial product
+  in the first bullet and clarify the candidate's role, users and business workflow. Do not
+  duplicate it as a portfolio project. Keep other clients separate within that role.
+- For a product still being sold, use present tense for ongoing business activity. Use past
+  tense for completed work. Do not imply the product was sold off or ownership ended.
+- Describe the engineering decision and outcome behind AI-assisted work. Omit code assistant
+  brands unless explicitly relevant to the vacancy. Avoid semicolons and long stock phrases.
 - Order bullets within each role by relevance to the target job, not chronology.
 
 ATS OPTIMIZATION RULES:

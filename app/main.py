@@ -38,7 +38,7 @@ from app.services.base_cv_store import (
 )
 from app.services.ats_optimizer import analyze_keyword_match, reorder_skills
 from app.services.provider_policy import ProviderPolicyError, openai_model
-from app.services.positioning import select_evidence, apply_project_copy
+from app.services.positioning import apply_focus_headline, select_evidence, apply_project_copy
 from app.services.cv_compactor import compact_one_bullet
 from app.services.cv_quality import editorial_issues, evidence_questions
 from app.services.pdf_generator import ALLOWED_TEMPLATES, generate_pdf_from_template
@@ -269,6 +269,7 @@ def adapt_cv_endpoint(
             log_event("ai", "Refine pass disabled in config — skipping AI pass 2/2")
 
         if positioning:
+            apply_focus_headline(store, cv, adapted_cv, positioning["focus"])
             apply_project_copy(store, cv, adapted_cv, positioning["focus"])
         adapted_cv = sanitize_adaptation(cv, adapted_cv, profile_type=profile_type)
         if excluded_cv_mentions(store, adapted_cv):
@@ -297,13 +298,13 @@ def adapt_cv_endpoint(
         # ATS optimization — score BEFORE adaptation (baseline) and AFTER (final)
         all_job_keywords = job.required_skills + job.preferred_skills + job.keywords
         # Only curated, code-owned equivalences count toward coverage.
-        original_ats_score = analyze_keyword_match(cv, job, profile_type=profile_type)
+        original_ats_score = analyze_keyword_match(cv, job, profile_type=profile_type, template_name=template)
         adapted_cv.skills = reorder_skills(
             adapted_cv.skills,
             all_job_keywords,
             profile_type=profile_type,
         )
-        ats_score = analyze_keyword_match(adapted_cv, job, profile_type=profile_type)
+        ats_score = analyze_keyword_match(adapted_cv, job, profile_type=profile_type, template_name=template)
         log_event(
             "ats",
             f"Keyword coverage: {original_ats_score.overall_score:.0f}% → {ats_score.overall_score:.0f}% "
@@ -345,7 +346,7 @@ def adapt_cv_endpoint(
                         raise
                     log_event("pdf", "Page overflow: removed the least relevant bullet and retrying", level="warn")
                     claim_review = review_claims(cv, adapted_cv, real_context, profile_type=profile_type)
-                    ats_score = analyze_keyword_match(adapted_cv, job, profile_type=profile_type)
+                    ats_score = analyze_keyword_match(adapted_cv, job, profile_type=profile_type, template_name=template)
             else:
                 raise ValueError("Could not fit the verified CV within the page limit")
 
@@ -575,9 +576,9 @@ def revise_history_entry(record_id: str, edited_cv: CVData):
     review = review_claims(source, adapted, snapshot.get("real_context", ""), profile.profile_type)
     if review.status == "blocked":
         raise HTTPException(422, {"message": "Edited CV contains unsupported claims", "review": review.model_dump()})
-    score_before = analyze_keyword_match(source, job, profile_type=profile.profile_type)
-    score_after = analyze_keyword_match(adapted, job, profile_type=profile.profile_type)
     template = snapshot.get("template") or profile.default_template
+    score_before = analyze_keyword_match(source, job, profile_type=profile.profile_type, template_name=template)
+    score_after = analyze_keyword_match(adapted, job, profile_type=profile.profile_type, template_name=template)
     if profile.one_page_required:
         template = profile.default_template
     try:

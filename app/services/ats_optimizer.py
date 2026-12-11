@@ -106,11 +106,12 @@ def _extract_cv_text(cv: CVData) -> str:
     return _normalize(" ".join(parts))
 
 
-def _cv_evidence_pieces(cv: CVData) -> list[str]:
+def _cv_evidence_pieces(cv: CVData, template_name: str = "") -> list[str]:
     pieces = [cv.headline, cv.summary, *cv.skills, *cv.certifications, *cv.languages]
     for exp in cv.experience:
         pieces.extend(exp.description.splitlines())
-        pieces.extend(exp.technologies)
+        if template_name != "signature":
+            pieces.extend(exp.technologies)
     for project in cv.projects:
         pieces.extend(project.description.splitlines())
         pieces.extend(project.technologies)
@@ -132,9 +133,10 @@ def analyze_keyword_match(
     job: JobDescription,
     extra_synonyms: dict[str, list[str]] | None = None,
     profile_type: str = "developer",
+    template_name: str = "",
 ) -> ATSScore:
     """A local keyword-coverage estimate, not an external ATS prediction."""
-    pieces = _cv_evidence_pieces(cv)
+    pieces = _cv_evidence_pieces(cv, template_name)
     extra_synonyms = _merge_profile_synonyms(extra_synonyms, profile_type)
 
     seen: set[str] = set()

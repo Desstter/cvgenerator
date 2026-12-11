@@ -2,11 +2,11 @@
   const byId = id => document.getElementById(id);
   const panel = byId('workspace-panel');
   const date = value => value ? new Date(value).toLocaleString([], {dateStyle:'medium', timeStyle:'short'}) : '';
-  const colors = {jade:'#11685f', ink:'#26469b', plum:'#77356a'};
+  const colors = {jade:'#11685f', ink:'#204e91', plum:'#77356a'};
   const palette = byId('palette');
-  palette.value = localStorage.getItem('cv-theme') || 'jade';
+  palette.value = localStorage.getItem('cv-theme') || 'ink';
   function theme() {
-    const color = colors[palette.value] || colors.jade;
+    const color = colors[palette.value] || colors.ink;
     document.documentElement.style.setProperty('--accent', color);
     localStorage.setItem('cv-theme', palette.value);
   }

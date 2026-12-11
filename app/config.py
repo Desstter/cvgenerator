@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     gemini_max_tokens: int = 32768
 
     max_upload_size_mb: int = 10
-    signature_accent: str = Field(default="#10645e", pattern=r"^#[0-9a-fA-F]{6}$")
+    signature_accent: str = Field(default="#204e91", pattern=r"^#[0-9a-fA-F]{6}$")
     default_template: str = "modern"
 
     # Second AI pass that critiques and rewrites the weakest bullets/summary.

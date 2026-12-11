@@ -87,8 +87,12 @@ def _localize_cv(cv: CVData) -> CVData:
     langmap = _LANG_TO_EN if lang == "en" else _LANG_TO_ES
 
     out = cv.model_copy(deep=True)
+    present = {"actualidad": "Present", "presente": "Present"} if lang == "en" else {"present": "Actualidad"}
     for exp in out.experience:
+        if lang == "en":
+            exp.title = re.sub(r"^Líder Técnico(?=\s*/|$)", "Technical Lead", exp.title)
         exp.dates = _translate_tokens(exp.dates, months)
+        exp.dates = _translate_tokens(exp.dates, present)
         exp.location = _translate_tokens(exp.location, location)
     for edu in out.education:
         edu.dates = _translate_tokens(edu.dates, months)
@@ -256,7 +260,7 @@ def generate_pdf_from_template(
 
     icons_dir = (settings.static_dir / "icons").as_posix()
 
-    html_content = template.render(
+    render_args = dict(
         cv=cv,
         matched_keywords=matched_keywords or [],
         icons_dir=icons_dir,
@@ -264,8 +268,14 @@ def generate_pdf_from_template(
     )
 
     output_path = settings.outputs_dir / _build_filename(cv, job_title)
-    _render_pdf(html_content, output_path)
     try:
+        _render_pdf(template.render(**render_args), output_path)
+        if template_name == "signature" and max_pages == 1:
+            # Recover a few lines by changing whitespace before removing any evidence.
+            with fitz.open(str(output_path)) as document:
+                overflow = document.page_count > 1
+            if overflow:
+                _render_pdf(template.render(**render_args, tighter_spacing=True), output_path)
         verify_pdf_content(output_path, cv, template_name, max_pages)
     except Exception:
         output_path.unlink(missing_ok=True)
