@@ -47,12 +47,24 @@
   li { margin-top: 2pt; }
   h2 { margin: 12pt 0 4pt; }
   {% endif %}
+  {% if basic_pdf %}
+  h1, h3 { margin: 0; padding: 0; }
+  .headline { margin: 0; }
+  .position { margin-bottom: 0; }
+  h2 { margin: 9pt 0 3pt; }
+  .role { margin-top: 6pt; }
+  .contact { font-size: 10pt; margin-top: 3pt; }
+  .line { margin: 2pt 0 0 7pt; }
+  {% endif %}
 </style>
 </head>
 <body>
 <header>
   <h1>{{ c.name }}</h1>
   {% if cv.headline %}<p class="headline">{{ cv.headline }}</p>{% endif %}
+  {% if basic_pdf %}
+  <p class="contact">{% for field in (c.email, c.phone, c.location, c.website, c.github, c.linkedin) if field %}{% if not loop.first %} · {% endif %}{% if field == c.email %}<a href="mailto:{{ field }}">{{ field }}</a>{% elif field in (c.website, c.github, c.linkedin) %}<a href="{{ field if field.startswith('http') else 'https://' + field }}">{{ "LinkedIn" if field == c.linkedin else field }}</a>{% else %}{{ field }}{% endif %}{% endfor %}</p>
+  {% else %}
   <div class="contact">
     {%- if c.email %}<span><a href="mailto:{{ c.email }}">{{ c.email }}</a></span>{% endif -%}
     {%- if c.phone %}<span>{{ c.phone }}</span>{% endif -%}
@@ -61,6 +73,7 @@
     <span><a href="{{ url if url.startswith('http') else 'https://' + url }}">{{ "LinkedIn" if url == c.linkedin else url }}</a></span>
     {%- endfor -%}
   </div>
+  {% endif %}
 </header>
 {% if cv.summary %}<p class="summary">{{ cv.summary }}</p>{% endif %}
 {% if cv.experience %}
@@ -71,12 +84,14 @@
     <h3>{{ exp.title }}{% if exp.company %}<span class="company"> · {{ exp.company }}</span>{% endif %}</h3>
     <span class="when">{{ exp.dates }}</span>
   </div>
-  <ul>
+  {% if not basic_pdf %}<ul>{% endif %}
   {% for line in exp.description.splitlines() %}
     {% set clean = line.strip().lstrip('-•* ').strip() %}
-    {% if clean %}<li>{{ clean }}</li>{% endif %}
+    {% if clean %}
+      {% if basic_pdf %}<p class="line">• {{ clean }}</p>{% else %}<li>{{ clean }}</li>{% endif %}
+    {% endif %}
   {% endfor %}
-  </ul>
+  {% if not basic_pdf %}</ul>{% endif %}
 </div>
 {% endfor %}
 {% endif %}
@@ -92,7 +107,8 @@
 {% endif %}
 {% if cv.skills %}
 <h2>{{ "Competencias técnicas" if es else "Technical skills" }}</h2>
-<p class="skills">{% for skill in cv.skills %}<span class="skill">{{ skill }}{% if not loop.last %} &nbsp;·{% endif %}</span> {% endfor %}</p>
+{% if basic_pdf %}<p class="skills">{{ cv.skills | join(" · ") }}</p>
+{% else %}<p class="skills">{% for skill in cv.skills %}<span class="skill">{{ skill }}{% if not loop.last %} &nbsp;·{% endif %}</span> {% endfor %}</p>{% endif %}
 {% endif %}
 {% if cv.certifications %}
 <h2>{{ "Certificaciones" if es else "Certifications" }}</h2>

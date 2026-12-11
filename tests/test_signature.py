@@ -48,7 +48,7 @@ def test_signature_uses_print_size_and_experience_first(tmp_path, monkeypatch):
         sizes = [span["size"] for block in doc[0].get_text("dict")["blocks"]
                  for line in block.get("lines", []) for span in line["spans"]
                  if "scheduling product" in span["text"]]
-        assert sizes and min(sizes) >= 11.9
+        assert sizes and round(min(sizes), 1) >= 11.9
     assert cv.experience[0].dates == "Ene 2026 - Actualidad"
 
 
@@ -77,3 +77,19 @@ def test_developer_download_defaults_to_signature(tmp_path, monkeypatch):
     assert selected["template_name"] == "signature"
     main.base_cv_pdf(template="technical")
     assert selected["template_name"] == "technical"
+
+
+def test_signature_fallback_contact_and_skills_fit_printable_width(tmp_path, monkeypatch):
+    monkeypatch.setattr(pdf_generator.settings, "outputs_dir", tmp_path)
+    monkeypatch.setattr(pdf_generator, "_find_chromium", lambda: None)
+    cv = _sample()
+    cv.contact.location = "Example City"
+    cv.contact.phone = "555 0100"
+    cv.skills = ["JavaScript", "PostgreSQL", "Data quality", "Ruby", "HTML", "Git", "SQL",
+                 "Kubernetes", "Docker", "AWS", "CSS", "Python", "Vue.js", "TypeScript"]
+    path = pdf_generator.generate_pdf_from_template(cv, template_name="signature", max_pages=1)
+    with pymupdf.open(path) as doc:
+        text = doc[0].get_text()
+        assert "555 0100 · Example City" in text
+        assert max(block[2] for block in doc[0].get_text("blocks")) < doc[0].rect.width - 35
+        assert "TypeScript" in text

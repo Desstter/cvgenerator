@@ -165,7 +165,7 @@ def _find_chromium() -> str | None:
     return None
 
 
-def _render_pdf(html_content: str, output_path: Path) -> None:
+def _render_pdf(html_content: str, output_path: Path, fallback_html=None) -> None:
     """Render HTML to PDF with a headless Chromium browser (full modern CSS, clickable
     links, proper fonts and page breaks). Falls back to xhtml2pdf if no browser is found."""
     browser = _find_chromium()
@@ -195,6 +195,8 @@ def _render_pdf(html_content: str, output_path: Path) -> None:
         finally:
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
+    if fallback_html:
+        html_content = fallback_html()
     with open(str(output_path), "wb") as f:
         pisa_status = pisa.CreatePDF(html_content, dest=f)
         if pisa_status.err:
@@ -268,14 +270,20 @@ def generate_pdf_from_template(
     )
 
     output_path = settings.outputs_dir / _build_filename(cv, job_title)
+    def render(tighter_spacing=False):
+        args = dict(render_args, tighter_spacing=tighter_spacing)
+        _render_pdf(template.render(**args), output_path,
+                    fallback_html=lambda: template.render(**args, basic_pdf=True))
+
     try:
-        _render_pdf(template.render(**render_args), output_path)
+        render()
         if template_name == "signature" and max_pages == 1:
             # Recover a few lines by changing whitespace before removing any evidence.
             with fitz.open(str(output_path)) as document:
                 overflow = document.page_count > 1
             if overflow:
-                _render_pdf(template.render(**render_args, tighter_spacing=True), output_path)
+                output_path.unlink(missing_ok=True)
+                render(tighter_spacing=True)
         verify_pdf_content(output_path, cv, template_name, max_pages)
     except Exception:
         output_path.unlink(missing_ok=True)
