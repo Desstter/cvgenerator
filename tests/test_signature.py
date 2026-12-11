@@ -60,3 +60,20 @@ def test_hidden_role_technologies_do_not_count_as_printed_evidence():
     result = analyze_keyword_match(cv, job, template_name="signature")
     assert result.matched_keywords == ["SQL"]
     assert result.missing_keywords == ["Python"]
+
+
+def test_developer_download_defaults_to_signature(tmp_path, monkeypatch):
+    from app import main
+    sample = BaseCVStore(cv=_sample())
+    selected = {}
+
+    def render(cv, **kwargs):
+        selected.update(kwargs)
+        return tmp_path / "example.pdf"
+
+    monkeypatch.setattr(main, "load_base_cv", lambda profile: sample)
+    monkeypatch.setattr(main, "generate_pdf_from_template", render)
+    main.base_cv_pdf()
+    assert selected["template_name"] == "signature"
+    main.base_cv_pdf(template="technical")
+    assert selected["template_name"] == "technical"

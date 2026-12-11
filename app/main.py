@@ -175,7 +175,7 @@ def analyze_cv(file: UploadFile = File(...)):
 def adapt_cv_endpoint(
     job_description: str = Form(...),
     file: Optional[UploadFile] = File(None),
-    template: str = Form("modern"),
+    template: str = Form("signature"),
     provider_name: str = Form(""),
     profile_id: str = Form("developer"),
     confirmed_cv_json: str = Form(""),
@@ -444,12 +444,12 @@ def base_cv_pdf(profile: str = "developer", template: str = ""):
     cv = cv_for_generation(store)
     if excluded_cv_mentions(store, cv):
         raise HTTPException(422, "The base CV still mentions work excluded by this candidate's profile")
-    selected_template = definition.default_template if definition.one_page_required else (template or definition.default_template)
+    selected_template = definition.default_template if definition.one_page_required else (template or "signature")
     title = "Bilingual_Customer_Service" if definition.profile_type == "bpo" else ""
     if selected_template not in ALLOWED_TEMPLATES:
         raise HTTPException(400, "Choose a supported PDF template")
     if selected_template == "signature" and definition.profile_type == "developer":
-        cv.skills = cv.skills[:16]
+        cv.skills = cv.skills[:12]
         cv.skill_categories = []
     while True:
         try:
