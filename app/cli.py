@@ -288,8 +288,8 @@ def parser():
     update.add_argument("--candidate", required=True, type=Path)
     generate = commands.add_parser("generate", help="Adapt to a UTF-8 job description; calls the configured AI provider")
     generate.add_argument("--job", required=True, type=Path)
-    generate.add_argument("--provider", choices=("claude", "openai", "gemini", "deepseek"))
-    generate.add_argument("--model", help="Exact model ID; Gemini fallback is disabled for reproducible comparisons")
+    generate.add_argument("--provider", choices=("openai",))
+    generate.add_argument("--model", help="OpenAI GPT model ID, subject to the campaign pin")
     generate.add_argument("--template", choices=("modern", "classic", "technical", "signature", "bilingual"))
     plan = commands.add_parser("plan", help="Preview positioning and verified project evidence without AI")
     plan.add_argument("--job", type=Path, required=True)
@@ -331,10 +331,16 @@ def execute(args):
     root = configure_workspace(args.workspace)
     if args.command == "doctor":
         from app.config import settings
+        from app.services.provider_policy import ProviderPolicyError, openai_model
+        problem = ""
+        try:
+            model = openai_model()
+        except ProviderPolicyError as exc:
+            model, problem = None, str(exc)
         return {"workspace": str(root), "candidate_initialized": (root / "data" / PROFILE_FILES[args.profile]).is_file(),
-                "default_provider": settings.ai_provider, "openai_service_tier": settings.openai_service_tier, "refine_pass": settings.refine_pass,
-                "keys_configured": {"claude": bool(settings.anthropic_api_key), "openai": bool(settings.openai_api_key), "gemini": bool(settings.google_api_key), "deepseek": bool(settings.deepseek_api_key)},
-                "configured_models": {"claude": settings.claude_model, "openai": settings.openai_model, "gemini": settings.gemini_model, "deepseek": settings.deepseek_model},
+                "default_provider": "openai", "openai_service_tier": settings.openai_service_tier, "refine_pass": settings.refine_pass,
+                "keys_configured": {"openai": bool(settings.openai_api_key)},
+                "configured_models": {"openai": model}, "provider_fallback": False, "policy_error": problem,
                 "mode": "local pipeline, no HTTP server; browser submission is a separate agent action"}
     if args.command == "init":
         from app.models.schemas import BaseCVStore
@@ -415,12 +421,9 @@ def execute(args):
         config = read_json(root / "campaign.json") if (root / "campaign.json").exists() else {}
         if config and config.get("profile") != args.profile:
             config = {}
-        if args.model:
-            from app.config import settings
-            selected = args.provider or config.get("provider") or settings.ai_provider
-            setattr(settings, {"claude": "claude_model", "openai": "openai_model", "gemini": "gemini_model", "deepseek": "deepseek_model"}[selected], args.model)
-            if selected == "gemini":
-                settings.gemini_fallback_models = []
+        from app.config import settings
+        from app.services.provider_policy import openai_model
+        settings.openai_model = openai_model(args.provider, args.model)
         from app import main as api
         from app.services.base_cv_store import get_profile_definition
         job = args.job.read_text(encoding="utf-8-sig").strip()
@@ -429,7 +432,7 @@ def execute(args):
         definition = get_profile_definition(args.profile)
         return api.adapt_cv_endpoint(job_description=job, file=None,
             template=args.template or config.get("template") or definition.default_template,
-            provider_name=args.provider or config.get("provider") or "",
+            provider_name="openai",
             profile_id=args.profile, confirmed_cv_json="")
     record = record_for(args.record, args.profile)
     if args.command == "inspect":

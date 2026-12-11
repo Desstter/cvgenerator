@@ -9,12 +9,6 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODELS = [
-    ("openai", "gpt-6-luna"), ("openai", "gpt-6.1-terra"),
-    ("openai", "gpt-6.2-sol"), ("deepseek", "deepseek-flash"),
-    ("deepseek", "deepseek-v4-pro"), ("gemini", "gemini-2.5-flash"),
-    ("gemini", "gemini-3.8-flash"),
-]
 
 
 def main():
@@ -24,7 +18,15 @@ def main():
     p.add_argument("--out", type=Path, required=True, help="New private output directory")
     p.add_argument("--profile", default="developer", choices=("developer", "bilingual_customer_service"))
     p.add_argument("--template", default="technical", choices=("technical", "modern", "classic", "bilingual"))
+    p.add_argument("--models", nargs="+", help="Optional OpenAI GPT IDs in an unpinned workspace")
     args = p.parse_args()
+    campaign_file = args.workspace / "campaign.json"
+    campaign = json.loads(campaign_file.read_text(encoding="utf-8-sig")) if campaign_file.is_file() else {}
+    pinned = campaign.get("model")
+    models = args.models or [pinned or "gpt-6.2-sol"]
+    if any(not name.startswith("gpt-") or "/" in name or "\\" in name
+           or (pinned and name != pinned) for name in models):
+        p.error("Choose OpenAI models consistent with the campaign pin")
     jobs = sorted(args.jobs.glob("*.txt"))
     if not jobs:
         p.error("No .txt job descriptions found")
@@ -32,7 +34,8 @@ def main():
     manifest = []
     for job in jobs:
         digest = hashlib.sha256(job.read_bytes()).hexdigest()
-        for provider, model in MODELS:
+        provider = "openai"
+        for model in models:
             run = {"job": job.name, "job_sha256": digest, "provider": provider, "model": model}
             folder = args.out / f"{job.stem}__{provider}__{model}"
             folder.mkdir()

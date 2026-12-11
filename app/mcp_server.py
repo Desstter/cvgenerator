@@ -61,10 +61,10 @@ def plan(job: str) -> dict[str, Any]:
 
 @mcp.tool()
 def generate(job: str, template: Literal["technical", "signature", "modern", "classic"] = "signature") -> dict[str, Any]:
-    """Generate one draft using the campaign's approved AI provider. May incur API cost."""
+    """Generate one draft using the campaign's authorized OpenAI model. May incur API cost."""
     campaign = read_json(workspace() / "campaign.json")
     provider = campaign["provider"]
-    if not provider or provider != campaign["permissions"].get("authorized_ai_provider"):
+    if provider != "openai" or provider != campaign["permissions"].get("authorized_ai_provider"):
         raise ValueError("AI provider is not authorized for this campaign")
     return run("generate", "--provider", provider, "--template", template, inputs={"job": job})
 

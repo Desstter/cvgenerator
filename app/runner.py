@@ -18,6 +18,8 @@ def command(agent, root, mode):
         raise ValueError("Run from the portable generator or an editable checkout with the skill")
     if Path(campaign["workspace"]).expanduser().resolve() != root:
         raise ValueError("Campaign and workspace do not match")
+    if campaign.get("agent") and campaign["agent"] != agent:
+        raise ValueError("Campaign pins a different agent. No agent was started.")
     permissions = campaign.get("permissions", {})
     if mode == "apply" and not (
         permissions.get("mode") == "apply" and permissions.get("submit_authorized") is True
@@ -37,6 +39,7 @@ def command(agent, root, mode):
     }
     prompt = (f"Lee la skill en {skill} y la campaña en {root / 'campaign.json'}. "
               f"Usa {sys.executable} -m app.cli desde {repo}. {instructions[mode]} "
+              "Utiliza exclusivamente OpenAI para generar y revisar CV. Respeta el modelo fijado en la campaña. "
               "Ejecuta solo una corrida. No modifiques configuración, autorización, código ni horarios. "
               "Si falta una capacidad, registra el impedimento. Devuelve un resumen verificable.")
     if agent == "codex":

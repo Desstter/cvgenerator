@@ -37,6 +37,7 @@ from app.services.base_cv_store import (
     list_profile_definitions,
 )
 from app.services.ats_optimizer import analyze_keyword_match, reorder_skills
+from app.services.provider_policy import ProviderPolicyError, openai_model
 from app.services.positioning import select_evidence, apply_project_copy
 from app.services.cv_compactor import compact_one_bullet
 from app.services.cv_quality import editorial_issues, evidence_questions
@@ -162,6 +163,8 @@ def analyze_cv(file: UploadFile = File(...)):
         warnings = validate_cv_data(cv)
         return {"cv": cv.model_dump(exclude={"raw_markdown"}),
                 "warnings": warnings, "critical_errors": critical_cv_errors(cv)}
+    except ProviderPolicyError as exc:
+        raise HTTPException(400, str(exc)) from exc
     except Exception as e:
         raise HTTPException(500, _error_detail(e, "analyze"))
     finally:
@@ -186,6 +189,10 @@ def adapt_cv_endpoint(
         raise HTTPException(400, "Job description is empty")
     if template not in ALLOWED_TEMPLATES:
         raise HTTPException(400, "Choose a supported PDF template")
+    try:
+        openai_model(provider_name)
+    except ProviderPolicyError as exc:
+        raise HTTPException(400, str(exc)) from exc
     _cleanup_old_outputs()
     real_context = ""
     started = time.perf_counter()
@@ -367,7 +374,7 @@ def adapt_cv_endpoint(
                 "positioning": positioning,
                 "job_analysis": job.model_dump(),
                 "real_context": real_context,
-                "provider": provider_name or settings.ai_provider,
+                "provider": "openai",
                 "model": getattr(provider, "model", ""),
                 "first_pass_model": first_pass_model,
                 "refine_pass": settings.refine_pass,
@@ -409,8 +416,7 @@ def adapt_cv_endpoint(
         err_msg = str(e).lower()
         if re.search(r"\b(?:quota|429)\b|\brate[\s_-]*limit", err_msg):
             detail["message"] = (
-                "AI provider rate limit exceeded. Wait a minute and try again, "
-                f"or switch provider. ({detail['message']})"
+                f"OpenAI rate limit exceeded. Wait a minute and try again. ({detail['message']})"
             )
             raise HTTPException(429, detail)
         raise HTTPException(500, detail)

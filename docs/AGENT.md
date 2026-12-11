@@ -30,6 +30,12 @@ cv-agent --workspace "$CV_WORKSPACE" serve --port 8000
 
 En PowerShell define `$env:CV_WORKSPACE` y pásalo como `--workspace $env:CV_WORKSPACE`. Para arrancar con Uvicorn, define la misma variable antes del arranque. La CLI tiene prioridad sobre el valor del .env. Usa una dirección de loopback y un proxy privado con autenticación. `CV_REQUIRE_OWNER=true` es un adaptador específico para un proxy de confianza que sustituye la cabecera X-MH-Analytics-Owner por 1 solo tras autenticar al propietario. Nunca publiques directamente ese puerto ni confíes en una cabecera proporcionada por Internet.
 
+## OpenAI y modelo de campaña
+
+El generador, el análisis asistido de PDF y el refinamiento usan únicamente OpenAI. La CLI, la web y el MCP comprueban el proveedor antes de usar la API. Solo al autorizar la campaña para OpenAI establece tanto `provider` como `permissions.authorized_ai_provider` en `openai`. Configura `OPENAI_API_KEY` en el entorno privado. Deja `OPENAI_SERVICE_TIER` vacío para la modalidad estándar.
+
+La campaña de ejemplo fija `model` en `gpt-6.2-sol` y `agent` en `codex`. El modelo de campaña prevalece sobre el valor general de OPENAI_MODEL. Se rechazan los cambios de modelo por argumento que contradigan la campaña. Doctor y el panel muestran el modelo efectivo. Una campaña antigua que seleccione otro proveedor requiere corregir la configuración antes de generar. La exploración sin llamadas de IA continúa disponible.
+
 ## Escritura y sincronización
 
 Una sola máquina puede compartir la misma carpeta entre todos los procesos. Para trabajar además con un servidor remoto, instala el mismo código en ambos extremos. Configura un alias SSH verificado con autenticación no interactiva. El receptor usa su propio workspace vacío con permisos privados. Genera una pareja nueva por persona con `python -c "import uuid; print(uuid.uuid4().hex)"`.
@@ -84,7 +90,6 @@ El transporte es stdio. No abre puertos. Las herramientas disponibles son overvi
 
 ```sh
 cv-agent --workspace "$CV_WORKSPACE" run-agent --agent codex --mode scout --dry-run
-cv-agent --workspace "$CV_WORKSPACE" run-agent --agent claude --mode scout --dry-run
 ```
 
 La simulación muestra la instrucción sin invocar al agente. Para ejecutar una vez retira --dry-run. El cliente necesita sesión válida, herramientas de búsqueda disponibles y permisos de escritura. Se guarda el estado y la salida en runs/. Hay exclusión por workspace, un límite de una hora y verificación de que la exploración entregue una cola nueva. Si ya hay una programación activa en Codex, evita un segundo planificador. Para migrar a un servidor, desactiva primero la programación anterior. En un host con zona America/Bogota un ejemplo de cron es el siguiente.
@@ -95,7 +100,7 @@ La simulación muestra la instrucción sin invocar al agente. Para ejecutar una 
 
 Scout solo investiga. Prepare puede generar borradores con costes del proveedor. Apply exige además permisos de envío, destinos y `permissions.recurring_apply_authorized=true`. La ausencia de sesión, navegador, capacidad de adjuntar o confirmación del portal puede impedir completar una candidatura. El agente continúa con las demás. Ni una orden exitosa ni un PDF generado prueban un envío. Revisa los eventos de la campaña y los comprobantes.
 
-Los límites de facturación de cada cliente y los de las API de generación son independientes. El ejemplo de Claude limita la sesión del cliente a un dólar. Codex usa el plan de la cuenta configurada. Evita programar generación de pago sin un control de gasto del proveedor.
+Los límites de facturación de cada cliente y los de las API de generación son independientes. La integración con Claude Code sigue disponible como cliente MCP. Una campaña fijada a Codex rechaza un lanzador distinto. Codex usa el plan de la cuenta configurada. Evita programar generación de pago sin un control de gasto del proveedor.
 
 ## Verificación
 

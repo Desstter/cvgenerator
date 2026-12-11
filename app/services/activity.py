@@ -1,6 +1,7 @@
 """Bounded UI/MCP summary, deliberately excluding contact, answers and receipts."""
 from collections import Counter
 from app.cli import read_json
+from app.services.provider_policy import ProviderPolicyError, openai_model
 
 
 def activity(root, profile, history):
@@ -11,8 +12,12 @@ def activity(root, profile, history):
     latest = max((root / "scout").glob("*.json"), default=None)
     scout = read_json(latest) if latest and profile == "developer" else {}
     state = root / ".sync-state.json"
+    try:
+        routing = {"provider": "openai", "model": openai_model(), "policy_error": ""}
+    except ProviderPolicyError as exc:
+        routing = {"provider": "openai", "model": None, "policy_error": str(exc)}
     return {
-        "profile": profile, "cvs": len(history), "counts": dict(Counter(x["state"] for x in ledger)),
+        **routing, "profile": profile, "cvs": len(history), "counts": dict(Counter(x["state"] for x in ledger)),
         "recent": [{"company": x["job"]["company"], "title": x["job"]["title"],
                     "state": x["state"], "at": x["updated_at"], "record_id": x.get("record_id")}
                    for x in ordered[:30]],

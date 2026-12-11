@@ -21,6 +21,8 @@ Guarda `campaign.json` en la raíz del workspace privado para usar todas las her
 
 ## Ejecución automática y herramientas
 
+- Usa exclusivamente OpenAI para analizar, generar, refinar y simular CV. El modelo de referencia es GPT-6.2 Sol (`gpt-6.2-sol`) en modalidad estándar. Comprueba en `doctor` el modelo efectivo y que `policy_error` esté vacío. Si falta la autorización, el modelo no coincide o falla el proveedor, conserva el trabajo y reporta la causa. No cambies de proveedor ni modifiques la autorización. Las corridas de exploración utilizan `plan` sin generar CV.
+
 - Usa **Brave** cuando esté disponible, o el navegador autorizado de la campaña, para buscar y operar LinkedIn y otros portales. Busca también en páginas de empleo oficiales y ATS de empleadores con formularios que no requieran iniciar sesión; no limites la campaña a LinkedIn. Comprueba que el destino pertenezca al empleador o a su proveedor de selección y evita duplicados entre plataformas. Si un portal exige cuenta nueva o inicio de sesión adicional, pasa a otra oferta salvo que el usuario lo haya autorizado y el entorno lo permita.
 - Usa la **CLI** o el MCP local `cv-workspace`, que ejecuta los mismos comandos. La web muestra el workspace. No es necesario automatizarla. Guarda snapshots, resultados, evaluaciones y PDFs con las herramientas de archivos locales; no abras Bloc de notas ni otra aplicación de escritorio para trasladar texto. Usa únicamente las capacidades documentadas del navegador para leer la página y las herramientas locales para los archivos; no fuerces ni eludas sus restricciones.
 - Resuelve la campaña por ruta explícita o por `campaign_file` en `~/.codex/job-application-assistant/default-campaign.json`. Si el puntero falta o está roto, busca una campaña previa inequívoca para esa persona, comprueba identidad, rutas y vigencia de permisos, y retoma desde ella. Si la recuperación es inequívoca, corrige el puntero local conservando sus demás campos. Excluye muestras, copias de experimentos e identidades ambiguas.
@@ -197,7 +199,7 @@ py -3.12 -m venv .venv
 
 Usa el entorno existente si ya está configurado. No instales dependencias en el Python global para una campaña. En otros sistemas usa el intérprete del entorno equivalente (`.venv/bin/python`).
 
-Las credenciales y modelos se obtienen de las variables de entorno/`.env` del generador. `doctor` muestra solo si hay claves configuradas, nunca sus valores. El proceso invoca los servicios Python locales de la aplicación; no necesita Uvicorn ni HTTP. `generate` envía CV y oferta al proveedor de IA seleccionado: ese proveedor debe estar autorizado para esos datos.
+Usa `OPENAI_API_KEY` del entorno privado del generador. En una campaña autorizada, `provider` y `permissions.authorized_ai_provider` deben valer `openai`. El campo `model` fija el modelo de la campaña, por defecto `gpt-6.2-sol`. Respeta el agente indicado en `agent`. `doctor` muestra solo si hay claves configuradas, nunca sus valores. El proceso invoca los servicios Python locales de la aplicación; no necesita Uvicorn ni HTTP. `generate` envía CV y oferta al proveedor de IA seleccionado: ese proveedor debe estar autorizado para esos datos.
 
 Cada llamada debe ser un proceso nuevo, en el repositorio y con el mismo workspace del candidato. La CLI fija `CV_DATA_DIR`, `OUTPUTS_DIR`, `SAVED_DIR` y `UPLOADS_DIR` antes de importar los servicios. Guarda campaign.json directamente dentro del workspace para usar decide, los valores de generación por omisión y el MCP. Para compartir los mismos documentos con la web usa el comando serve o configura CV_WORKSPACE al arrancar Uvicorn. Si hay emparejamiento SSH, una escritura local intenta sincronizar los cambios con el servidor y una falla deja el estado pendiente. Reintenta sync antes de trabajar desde otra máquina.
 
@@ -217,7 +219,7 @@ python -m app.cli --workspace RUTA --profile developer --json-out RESULTADO.json
 | `init` | `--candidate candidate.json` | Importa BaseCVStore explícito; no sobrescribe una identidad existente |
 | `profile` | ninguno | Exporta el perfil verificado del workspace |
 | `profile-update` | `--candidate candidate.json` | Actualiza hechos conservando contacto/perfil; guarda revisión previa |
-| `generate` | `--job job.txt [--provider claude\|openai\|gemini\|deepseek] [--model ID] [--template signature\|technical\|modern\|classic\|bilingual]` | Ejecuta adaptación/refinamiento, veracidad, cobertura, PDF e historial; `--model` fija el modelo exacto y desactiva alternativas de Gemini |
+| `generate` | `--job job.txt [--provider openai] [--model ID] [--template signature\|technical\|modern\|classic\|bilingual]` | Ejecuta adaptación/refinamiento, veracidad, cobertura, PDF e historial; `--model` debe coincidir con el modelo fijado en la campaña |
 | `plan` | `--job job.txt` | Enfoque, habilidades y evidencia por cargo sin IA |
 | `run-agent` | `--agent codex\|claude --mode scout\|prepare\|apply [--dry-run]` | Una corrida sin interacción. No invoques este orquestador desde la propia corrida. |
 | `activity` | ninguno | Totales, comprobantes pendientes de conciliación y finalistas |
@@ -245,7 +247,7 @@ $cvPython = '.\.venv\Scripts\python.exe'
 $cvWorkspace = 'C:\Postulaciones\persona-a'
 & $cvPython -m app.cli --workspace $cvWorkspace doctor
 & $cvPython -m app.cli --workspace $cvWorkspace init --candidate 'C:\Postulaciones\candidate.json'
-& $cvPython -m app.cli --workspace $cvWorkspace --json-out 'C:\Postulaciones\generated.json' generate --job 'C:\Postulaciones\job.txt' --provider gemini
+& $cvPython -m app.cli --workspace $cvWorkspace --json-out 'C:\Postulaciones\generated.json' generate --job 'C:\Postulaciones\job.txt' --provider openai --model gpt-6.2-sol
 ```
 
 Lee `record_id` del resultado, no uses una posición del historial. Para inspeccionar:
@@ -340,7 +342,9 @@ El lanzador run-agent exige permissions.recurring_apply_authorized en true adem�
   "workspace": "RUTA_PRIVADA_POR_CANDIDATO",
   "candidate_file": "RUTA_AL_CANDIDATE_JSON_VERIFICADO",
   "profile": "developer",
-  "provider": "gemini",
+  "provider": "openai",
+  "model": "gpt-6.2-sol",
+  "agent": "codex",
   "template": "signature",
   "criteria": {
     "accept_transferable_experience": true,

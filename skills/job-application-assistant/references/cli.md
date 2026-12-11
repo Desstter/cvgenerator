@@ -12,7 +12,7 @@ py -3.12 -m venv .venv
 
 Usa el entorno existente si ya está configurado. No instales dependencias en el Python global para una campaña. En otros sistemas usa el intérprete del entorno equivalente (`.venv/bin/python`).
 
-Las credenciales y modelos se obtienen de las variables de entorno/`.env` del generador. `doctor` muestra solo si hay claves configuradas, nunca sus valores. El proceso invoca los servicios Python locales de la aplicación; no necesita Uvicorn ni HTTP. `generate` envía CV y oferta al proveedor de IA seleccionado: ese proveedor debe estar autorizado para esos datos.
+Usa `OPENAI_API_KEY` del entorno privado del generador. En una campaña autorizada, `provider` y `permissions.authorized_ai_provider` deben valer `openai`. El campo `model` fija el modelo de la campaña, por defecto `gpt-6.2-sol`. Respeta el agente indicado en `agent`. `doctor` muestra solo si hay claves configuradas, nunca sus valores. El proceso invoca los servicios Python locales de la aplicación; no necesita Uvicorn ni HTTP. `generate` envía CV y oferta al proveedor de IA seleccionado: ese proveedor debe estar autorizado para esos datos.
 
 Cada llamada debe ser un proceso nuevo, en el repositorio y con el mismo workspace del candidato. La CLI fija `CV_DATA_DIR`, `OUTPUTS_DIR`, `SAVED_DIR` y `UPLOADS_DIR` antes de importar los servicios. Guarda campaign.json directamente dentro del workspace para usar decide, los valores de generación por omisión y el MCP. Para compartir los mismos documentos con la web usa el comando serve o configura CV_WORKSPACE al arrancar Uvicorn. Si hay emparejamiento SSH, una escritura local intenta sincronizar los cambios con el servidor y una falla deja el estado pendiente. Reintenta sync antes de trabajar desde otra máquina.
 
@@ -32,7 +32,7 @@ python -m app.cli --workspace RUTA --profile developer --json-out RESULTADO.json
 | `init` | `--candidate candidate.json` | Importa BaseCVStore explícito; no sobrescribe una identidad existente |
 | `profile` | ninguno | Exporta el perfil verificado del workspace |
 | `profile-update` | `--candidate candidate.json` | Actualiza hechos conservando contacto/perfil; guarda revisión previa |
-| `generate` | `--job job.txt [--provider claude\|openai\|gemini\|deepseek] [--model ID] [--template signature\|technical\|modern\|classic\|bilingual]` | Ejecuta adaptación/refinamiento, veracidad, cobertura, PDF e historial; `--model` fija el modelo exacto y desactiva alternativas de Gemini |
+| `generate` | `--job job.txt [--provider openai] [--model ID] [--template signature\|technical\|modern\|classic\|bilingual]` | Ejecuta adaptación/refinamiento, veracidad, cobertura, PDF e historial; `--model` debe coincidir con el modelo fijado en la campaña |
 | `plan` | `--job job.txt` | Enfoque, habilidades y evidencia por cargo sin IA |
 | `run-agent` | `--agent codex\|claude --mode scout\|prepare\|apply [--dry-run]` | Una corrida sin interacción. No invoques este orquestador desde la propia corrida. |
 | `activity` | ninguno | Totales, comprobantes pendientes de conciliación y finalistas |
@@ -60,7 +60,7 @@ $cvPython = '.\.venv\Scripts\python.exe'
 $cvWorkspace = 'C:\Postulaciones\persona-a'
 & $cvPython -m app.cli --workspace $cvWorkspace doctor
 & $cvPython -m app.cli --workspace $cvWorkspace init --candidate 'C:\Postulaciones\candidate.json'
-& $cvPython -m app.cli --workspace $cvWorkspace --json-out 'C:\Postulaciones\generated.json' generate --job 'C:\Postulaciones\job.txt' --provider gemini
+& $cvPython -m app.cli --workspace $cvWorkspace --json-out 'C:\Postulaciones\generated.json' generate --job 'C:\Postulaciones\job.txt' --provider openai --model gpt-6.2-sol
 ```
 
 Lee `record_id` del resultado, no uses una posición del historial. Para inspeccionar:

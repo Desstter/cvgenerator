@@ -38,6 +38,10 @@
       const data = await response.json();
       if (byId('profile-select').value !== profile) return;
       panel.hidden = false;
+      const provider = byId('provider-select');
+      provider.options[0].textContent = data.policy_error ? 'OpenAI · check campaign'
+        : data.model ? 'OpenAI · ' + data.model : 'OpenAI';
+      provider.title = data.policy_error || 'OpenAI only';
       const c = data.counts;
       byId('cv-count').textContent = data.cvs;
       byId('sent-count').textContent = c.submitted || 0;

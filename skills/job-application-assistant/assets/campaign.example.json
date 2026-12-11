@@ -5,7 +5,9 @@
   "workspace": "RUTA_PRIVADA_POR_CANDIDATO",
   "candidate_file": "RUTA_AL_CANDIDATE_JSON_VERIFICADO",
   "profile": "developer",
-  "provider": "gemini",
+  "provider": "openai",
+  "model": "gpt-6.2-sol",
+  "agent": "codex",
   "template": "signature",
   "criteria": {
     "accept_transferable_experience": true,

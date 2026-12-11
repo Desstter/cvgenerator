@@ -180,7 +180,7 @@ def rerender_one(item, record: dict) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--provider", default=settings.ai_provider)
+    parser.add_argument("--provider", default="openai", choices=("openai",))
     parser.add_argument("--skip-refine", action="store_true")
     parser.add_argument("--rerender-only", action="store_true")
     parser.add_argument("--id", action="append", dest="ids")

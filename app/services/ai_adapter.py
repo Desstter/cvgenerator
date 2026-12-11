@@ -9,6 +9,7 @@ from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_excep
 
 from app.config import settings
 from app.services.positioning import direction
+from app.services.provider_policy import openai_model
 from app.services.event_log import log_event
 from app.models.schemas import CVData, JobDescription, ExperienceEntry, ProjectEntry, SkillCategory
 from app.prompts.system_prompt import SYSTEM_PROMPT, get_system_prompt
@@ -284,10 +285,12 @@ class ClaudeProvider(AIProvider):
 
 
 class OpenAIProvider(AIProvider):
-    def __init__(self):
+    def __init__(self, model: str | None = None):
         import openai
-        self.client = openai.OpenAI(api_key=settings.openai_api_key)
-        self.model = settings.openai_model
+        self.model = openai_model(model=model)
+        # Tenacity owns transient retries, without a second retry loop in the SDK.
+        self.client = openai.OpenAI(api_key=settings.openai_api_key,
+                                    base_url="https://api.openai.com/v1", max_retries=0)
         self.config = settings
         self.openai = openai
 
@@ -315,7 +318,7 @@ class OpenAIProvider(AIProvider):
                 max_output_tokens=self.config.openai_max_tokens,
             )
             text = response.output_text
-            _record_usage("openai", self.model, getattr(response, "usage", None), getattr(response, "service_tier", None))
+            _record_usage("openai", getattr(response, "model", None) or self.model, getattr(response, "usage", None), getattr(response, "service_tier", None))
             log_event("api", f"OpenAI service tier: requested={self.config.openai_service_tier or 'standard'}, served={getattr(response, 'service_tier', 'unknown')}")
             call.done(len(text or ""))
             return text
@@ -342,7 +345,7 @@ class OpenAIProvider(AIProvider):
                 text={"format": {"type": "json_object"}},
             )
             text = response.output_text
-            _record_usage("openai", self.model, getattr(response, "usage", None), getattr(response, "service_tier", None))
+            _record_usage("openai", getattr(response, "model", None) or self.model, getattr(response, "usage", None), getattr(response, "service_tier", None))
             log_event("api", f"OpenAI service tier: requested={self.config.openai_service_tier or 'standard'}, served={getattr(response, 'service_tier', 'unknown')}")
             call.done(len(text or ""))
             return json.loads(text)
@@ -463,23 +466,9 @@ class GeminiProvider(AIProvider):
 
 
 def get_provider(name: str | None = None) -> AIProvider:
-    provider_name = (name or settings.ai_provider).lower()
-    if provider_name == "claude":
-        provider = ClaudeProvider()
-        model = settings.claude_model
-    elif provider_name == "openai":
-        provider = OpenAIProvider()
-        model = settings.openai_model
-    elif provider_name == "deepseek":
-        provider = DeepSeekProvider()
-        model = settings.deepseek_model
-    elif provider_name == "gemini":
-        provider = GeminiProvider()
-        model = " → ".join(provider._models)
-    else:
-        log_event("provider", f"Unknown AI provider requested: {provider_name}", level="error")
-        raise ValueError(f"Unknown AI provider: {provider_name}")
-    log_event("provider", f"Provider: {provider_name} ({model})")
+    model = openai_model(name)
+    provider = OpenAIProvider(model)
+    log_event("provider", f"Provider: openai ({model})")
     return provider
 
 
