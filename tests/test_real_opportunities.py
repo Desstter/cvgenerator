@@ -38,7 +38,7 @@ def test_developer_truth_guard_restores_titles_technologies_and_skills():
 
 def test_technical_template_is_available_and_profile_targets_one_page():
     profile = get_profile_definition("developer")
-    assert profile.default_template == "technical"
+    assert profile.default_template == "signature"
     assert profile.max_pages == 1
 
     cv = load_base_cv("developer").cv.model_copy(deep=True)

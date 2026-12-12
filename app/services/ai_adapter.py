@@ -561,6 +561,11 @@ def _clean_none_values(obj):
     return obj
 
 
+def _evidence_json(cv: CVData) -> str:
+    # Identity is restored from the profile. Both passes use the same evidence prefix.
+    return json.dumps(cv.model_dump(exclude={"raw_markdown", "contact"}), ensure_ascii=False, separators=(",", ":"))
+
+
 def analyze_and_adapt(
     provider: AIProvider,
     cv: CVData,
@@ -572,9 +577,8 @@ def analyze_and_adapt(
 
     Returns the extracted job and a candidate CV for deterministic validation.
     """
-    cv_dict = cv.model_dump(exclude={"raw_markdown"})
     prompt = combined_analyze_adapt_prompt(
-        json.dumps(cv_dict, ensure_ascii=False, indent=2),
+        _evidence_json(cv),
         job_text,
         real_context=real_context,
         profile_type=profile_type,
@@ -696,7 +700,7 @@ def refine_cv(
             job_skills=job.required_skills + job.preferred_skills,
             language=job.detected_language,
             profile_type=profile_type,
-            source_cv_json=json.dumps(source_cv.model_dump(exclude={"raw_markdown"}), ensure_ascii=False)
+            source_cv_json=_evidence_json(source_cv)
             if source_cv else "",
             real_context=real_context,
         )

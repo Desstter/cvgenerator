@@ -22,6 +22,15 @@ SYNONYM_MAP = {
     "nosql": "non-relational database",
 }
 
+# Reviewed lexical pairs only. An arbitrary trailing "s" may belong to a tool name.
+_COUNT_NOUNS = (
+    "data pipeline", "pipeline", "dashboard", "webhook", "api", "api integration",
+    "rest api", "restful api", "microservice", "microservicio", "payment", "unit test",
+    "integration test", "data model", "informe", "reporte", "pago", "prueba",
+)
+_PLURALS = {key: other for base in _COUNT_NOUNS
+            for key, other in ((base, base + "s"), (base + "s", base))}
+
 BPO_EQUIVALENCES = {
     "customer service": ["customer support"],
     "communication skills": ["communication"],
@@ -51,6 +60,8 @@ def _expand_with_synonyms(text: str, extra: dict[str, list[str]] | None = None) 
     """Return synonym variants, including caller-owned curated equivalences."""
     normalized = _normalize(text)
     variants: set[str] = {normalized}
+    if normalized in _PLURALS:
+        variants.add(_PLURALS[normalized])
 
     for short, full in SYNONYM_MAP.items():
         if short == normalized:
@@ -118,14 +129,56 @@ def _cv_evidence_pieces(cv: CVData, template_name: str = "") -> list[str]:
     return [piece.strip() for piece in pieces if piece.strip()]
 
 
-def _unique_terms(terms: list[str], seen: set[str]) -> list[str]:
-    output = []
-    for term in terms:
-        normalized = _normalize(term)
-        if normalized and normalized not in seen:
-            seen.add(normalized)
-            output.append(term)
-    return output
+_OR = re.compile(r"\s+(?:or|o|u)\s+", re.I)
+
+
+def options(term: str) -> list[str]:
+    """Handle explicit alternatives, including old snapshots with a combined term."""
+    if not _OR.search(term):
+        return [term.strip()]
+    parts = re.split(r"\s*,\s*(?:(?:or|o|u)\s+)?|\s+(?:or|o|u)\s+", term, flags=re.I)
+    return parts if all(part and len(part.split()) <= 3 for part in parts) else [term.strip()]
+
+
+def coverage_groups(job: JobDescription) -> tuple[list[list[str]], dict[str, list[str]]]:
+    """Count a documented choice once, with the strongest extracted priority."""
+    names, tiers = {}, {}
+    for tier, terms in enumerate((job.required_skills, job.preferred_skills, job.keywords)):
+        for term in terms:
+            for name in options(term):
+                key = _normalize(name)
+                if key:
+                    names.setdefault(key, name.strip())
+                    tiers.setdefault(key, tier)
+    levels = [[], [], []]
+    groups = {}
+    if not names:
+        return levels, groups
+    tokens = "|".join(re.escape(k) for k in sorted(names, key=len, reverse=True))
+    choice = rf"(?<!\w)(?:{tokens})(?!\w)"
+    pattern = re.compile(
+        rf"{choice}(?:[ \t]*,[ \t]*{choice})*(?:[ \t]*,?[ \t]+(?:or|o|u)[ \t]+{choice})+", re.I
+    )
+    token = re.compile(choice, re.I)
+    membership = {}
+    # For split terms require adjacency and an explicit choice in the original posting.
+    inputs = [job.raw_text, *[t for t in job.required_skills + job.preferred_skills + job.keywords
+                              if len(options(t)) > 1]]
+    for text in inputs:
+        for m in pattern.finditer(text):
+            keys = list(dict.fromkeys(_normalize(t.group()) for t in token.finditer(m.group())))
+            if len(keys) < 2 or any(k in membership or k not in names for k in keys):
+                continue
+            label = " / ".join(names[k] for k in keys)
+            groups[label] = [names[k] for k in keys]
+            membership.update(dict.fromkeys(keys, label))
+    emitted = set()
+    for key, name in names.items():
+        label = membership.get(key, name)
+        if label not in emitted:
+            levels[tiers[key]].append(label)
+            emitted.add(label)
+    return levels, groups
 
 
 def analyze_keyword_match(
@@ -139,15 +192,14 @@ def analyze_keyword_match(
     pieces = _cv_evidence_pieces(cv, template_name)
     extra_synonyms = _merge_profile_synonyms(extra_synonyms, profile_type)
 
-    seen: set[str] = set()
-    required = _unique_terms(job.required_skills, seen)
-    preferred = _unique_terms(job.preferred_skills, seen)
-    general = _unique_terms(job.keywords, seen)
-
-    evidence = {
-        term: next((piece for piece in pieces if _fuzzy_match(term, _normalize(piece), extra_synonyms)), "")
-        for term in required + preferred + general
-    }
+    (required, preferred, general), groups = coverage_groups(job)
+    evidence = {}
+    for term in required + preferred + general:
+        evidence[term] = next(
+            (piece for piece in pieces
+             if any(_fuzzy_match(option, _normalize(piece), extra_synonyms)
+                    for option in groups.get(term, [term]))), ""
+        )
 
     matched_req = [kw for kw in required if evidence[kw]]
     matched_pref = [kw for kw in preferred if evidence[kw]]
@@ -198,7 +250,7 @@ def analyze_keyword_match(
     if not suggestions:
         suggestions.append("All extracted terms appear in the CV; review their relevance and evidence.")
     elif score < 50 and profile_type != "bpo":
-        suggestions.append("Use the missing requirements to decide whether the role is a realistic fit.")
+        suggestions.append("Check requirements and transferable evidence. Never reject a role based on this percentage alone.")
     elif score < 50:
         suggestions.append("A lower honest score is safer than an interview claim you cannot defend.")
 
@@ -209,7 +261,8 @@ def analyze_keyword_match(
         general_score=round(len(matched_gen) / len(general) * 100 if general else 0, 1),
         matched_keywords=list(dict.fromkeys(matched_req + matched_pref + matched_gen)),
         missing_keywords=list(dict.fromkeys(missing_req + missing_pref + missing_gen)),
-        matched_evidence={kw: evidence[kw][:240] for kw in matched_req + matched_pref + matched_gen},
+        alternatives=groups,
+        matched_evidence={kw: evidence[kw] for kw in matched_req + matched_pref + matched_gen},
         suggestions=suggestions,
     )
 
@@ -226,7 +279,7 @@ def reorder_skills(
     non_matching: list[str] = []
     for skill in skills:
         skill_norm = _normalize(skill)
-        if any(_fuzzy_match(kw, skill_norm, extra_synonyms) for kw in job_keywords):
+        if any(_fuzzy_match(kw, skill_norm, extra_synonyms) for term in job_keywords for kw in options(term)):
             matching.append(skill)
         else:
             non_matching.append(skill)

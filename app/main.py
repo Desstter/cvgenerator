@@ -36,6 +36,7 @@ from app.services.base_cv_store import (
     get_profile_definition,
     list_profile_definitions,
 )
+from app.services.refinement import protect_refinement
 from app.services.ats_optimizer import analyze_keyword_match, reorder_skills
 from app.services.provider_policy import ProviderPolicyError, openai_model
 from app.services.positioning import apply_focus_headline, select_evidence, apply_project_copy
@@ -65,7 +66,7 @@ def _profile_or_400(profile_id: str):
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 
-app = FastAPI(title="CV Generator", version="4.0.0")
+app = FastAPI(title="CV Generator", version="4.1.0")
 
 static_dir = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
@@ -271,13 +272,20 @@ def adapt_cv_endpoint(
         if positioning:
             apply_focus_headline(store, cv, adapted_cv, positioning["focus"])
             apply_project_copy(store, cv, adapted_cv, positioning["focus"])
-        adapted_cv = sanitize_adaptation(cv, adapted_cv, profile_type=profile_type)
+        refinement_notes = []
+        if profile_type == "developer":
+            adapted_cv, refinement_notes = protect_refinement(
+                cv, first_pass_cv, adapted_cv, real_context, store if positioning else None,
+            )
+        else:
+            adapted_cv = sanitize_adaptation(cv, adapted_cv, profile_type=profile_type)
         if excluded_cv_mentions(store, adapted_cv):
             raise ValueError("The generated CV mentions work excluded by this candidate's profile")
         claim_review = review_claims(cv, adapted_cv, real_context, profile_type=profile_type)
         if claim_review.status == "blocked":
             adapted_cv, restored = restore_unsupported_sections(cv, adapted_cv, claim_review.unsupported_claims)
             if restored:
+                refinement_notes.extend(f"{path}: restored verified source" for path in restored)
                 log_event("claims", "Restored verified source text for: " + ", ".join(restored), level="warn")
                 claim_review = review_claims(cv, adapted_cv, real_context, profile_type=profile_type)
         if claim_review.status == "blocked":
@@ -346,6 +354,8 @@ def adapt_cv_endpoint(
                         raise
                     log_event("pdf", "Page overflow: removed the least relevant bullet and retrying", level="warn")
                     claim_review = review_claims(cv, adapted_cv, real_context, profile_type=profile_type)
+                    if claim_review.status == "blocked":
+                        raise ValueError("Compacted CV failed the evidence review")
                     ats_score = analyze_keyword_match(adapted_cv, job, profile_type=profile_type, template_name=template)
             else:
                 raise ValueError("Could not fit the verified CV within the page limit")
@@ -370,6 +380,7 @@ def adapt_cv_endpoint(
             snapshot={
                 "source_cv": cv.model_dump(exclude={"raw_markdown"}),
                 "adapted_cv": adapted_cv.model_dump(exclude={"raw_markdown"}),
+                "refinement_notes": refinement_notes,
                 "ai_first_pass_cv": first_pass_cv.model_dump(exclude={"raw_markdown"}),
                 "job_description": job_description,
                 "positioning": positioning,
@@ -399,6 +410,7 @@ def adapt_cv_endpoint(
             profile_id=profile_id,
             claim_review=claim_review,
             record_id=record["id"],
+            refinement_notes=refinement_notes,
             quality_issues=quality_issues,
             evidence_questions=evidence_questions(ats_score),
         )
@@ -596,6 +608,8 @@ def revise_history_entry(record_id: str, edited_cv: CVData):
         "source_cv": source.model_dump(exclude={"raw_markdown"}),
         "adapted_cv": adapted.model_dump(exclude={"raw_markdown"}),
         "claim_review": review.model_dump(),
+        "coverage_before": score_before.model_dump(),
+        "refinement_notes": [],
         "coverage_after": score_after.model_dump(),
         "quality_issues": editorial_issues(adapted),
         "evidence_questions": evidence_questions(score_after),

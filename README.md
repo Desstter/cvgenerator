@@ -1,5 +1,7 @@
 # CV Generator
 
+[Evaluación de Sol y controles de experiencia](docs/EVALUACION_SOL.md) · [Guía de la CLI, el MCP y la sincronización](docs/AGENT.md)
+
 Generador personal de CVs adaptados a una oferta. Usa un perfil editable o importa un PDF, revisa los datos extraídos y genera una versión con GPT-6.2 Sol de OpenAI.
 
 ## CV Workspace

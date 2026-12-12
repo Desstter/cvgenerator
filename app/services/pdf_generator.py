@@ -214,6 +214,18 @@ def verify_pdf_content(path: Path, cv: CVData, template_name: str, max_pages: in
                 f"Generated PDF has {document.page_count} pages; this profile requires at most {max_pages}. "
                 "Shorten the generated content and try again."
             )
+        if template_name == "signature":
+            for page in document:
+                for block in page.get_text("dict")["blocks"]:
+                    for line in block.get("lines", []):
+                        for span in line["spans"]:
+                            if not span["text"].strip():
+                                continue
+                            x0, y0, x1, y1 = span["bbox"]
+                            if min(x0, y0, page.rect.width - x1, page.rect.height - y1) < 25:
+                                raise ValueError("Signature PDF text exceeds the printable margins")
+                            if round(span["size"], 1) < 10:
+                                raise ValueError("Signature PDF contains text below 10 pt")
         extracted = " ".join(page.get_text(sort=True) for page in document)
         # Positioned dates can interrupt wrapped titles in geometric reading order.
         # Keep the renderer's text order as a second complete readback, rather than

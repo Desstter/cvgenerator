@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "cv-workspace",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Tailor verified CVs, review PDFs and track a private application campaign."
 }

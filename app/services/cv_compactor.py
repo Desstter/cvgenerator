@@ -1,10 +1,11 @@
 """Remove the least useful bullet only when the rendered page limit requires it."""
 
 from app.models.schemas import CVData, JobDescription
-from app.services.ats_optimizer import _fuzzy_match, _normalize
+from app.services.ats_optimizer import _fuzzy_match, _normalize, coverage_groups
 
 
 def compact_one_bullet(cv: CVData, job: JobDescription) -> bool:
+    levels, groups = coverage_groups(job)
     candidates: list[tuple[float, int, int]] = []
     for role_index, role in enumerate(cv.experience):
         bullets = [line for line in role.description.splitlines() if line.strip()]
@@ -16,9 +17,8 @@ def compact_one_bullet(cv: CVData, job: JobDescription) -> bool:
             if role_index == 0 and bullet_index == 0:
                 continue
             text = _normalize(bullet)
-            score = sum(3 for term in job.required_skills if _fuzzy_match(term, text))
-            score += sum(2 for term in job.preferred_skills if _fuzzy_match(term, text))
-            score += sum(1 for term in job.keywords if _fuzzy_match(term, text))
+            score = sum(weight for weight, terms in zip((3, 2, 1), levels) for term in terms
+                        if any(_fuzzy_match(option, text) for option in groups.get(term, [term])))
             score += 0.25 if any(char.isdigit() for char in bullet) else 0
             score += 0.01 * (len(bullets) - bullet_index)
             candidates.append((score, role_index, bullet_index))

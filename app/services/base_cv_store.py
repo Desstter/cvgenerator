@@ -24,7 +24,7 @@ PROFILE_DEFINITIONS: dict[str, ProfileDefinition] = {
         display_name="Developer",
         description="Software development, engineering and technical leadership roles.",
         profile_type="developer",
-        default_template="technical",
+        default_template="signature",
         content_language="es",
         max_pages=1,
     ),
@@ -149,6 +149,8 @@ def build_real_context(store: BaseCVStore) -> str:
         f"PROFILE TYPE: {store.profile_type}",
         "Everything below is verified source material. Do not invent beyond it.",
     ]
+    if store.verified_years:
+        lines.append("Verified years by scope: " + json.dumps(store.verified_years, ensure_ascii=False, sort_keys=True))
     lines.extend(f"Candidate (no employer attribution): {fact}" for fact in store.profile_facts)
     for company, ctx in store.experience_context.items():
         lines.append(f"\n--- {company} ---")

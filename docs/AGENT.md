@@ -108,3 +108,17 @@ Los límites de facturación de cada cliente y los de las API de generación son
 En el repositorio ejecuta `python -m pytest -q`. La suite usa modelos simulados, PDF reales, comunicación local MCP y un par de workspaces temporales. El ZIP de distribución se genera mediante `python scripts/package_application_assistant.py --out dist/job-application-assistant`.
 
 Referencias oficiales de [plugins OpenAI](https://developers.openai.com/plugins/build/plugins), [ejecución no interactiva de Codex](https://developers.openai.com/codex/noninteractive/), [Claude Code programático](https://code.claude.com/docs/en/headless) y [SDK de MCP](https://github.com/modelcontextprotocol/python-sdk).
+
+## Control de la revisión y cobertura local
+
+La configuración de referencia utiliza OpenAI Sol en dos pasadas, sin cambio automático de proveedor. La web, la CLI y MCP comparten los controles de evidencia y el diseño Signature de una página para desarrollo. Se puede elegir otra plantilla explícitamente. El cuerpo de Signature mantiene 12 puntos. Primero se ajusta el espacio y después se recortan viñetas secundarias. La exportación vuelve a comprobar el texto, el margen y el tamaño mínimo.
+
+En el perfil privado, el campo opcional `verified_years` admite duraciones enteras por tecnología y una entrada `overall` para la trayectoria total. La comprobación se aplica en inglés y español a ambas pasadas y a las revisiones con evidencia estructurada. Una cifra de experiencia general no respalda la misma duración con cada herramienta. Las construcciones ambiguas requieren revisión del contexto.
+
+Si las dos versiones de un resumen fallan la revisión, el generador puede recuperar una traducción verificada en el idioma de salida. En el campo opcional `summary_translations` guarda el resumen fuente exacto en `source` y las traducciones en `en` o `es`.
+
+Para fijar una primera viñeta comercial, añade un elemento en `approved_openings` con el nombre exacto de la empresa como clave. Incluye `dates`, `source_line` con la viñeta fuente completa, `subject` con el nombre del producto y el texto aprobado en `en` o `es`. El generador la aplica al empleo y al idioma correspondientes. Si cambias la fuente o el período, actualiza también la aprobación. No se aplica al importar otra hoja de vida.
+
+El resultado y el historial guardan `refinement_notes`. La orden `inspect` muestra las notas en `quality`, junto con `keyword_coverage`. La cobertura agrupa opciones explícitas de la oferta, cuenta cada grupo una vez y muestra el texto correspondiente. Los pesos de requisitos, preferencias y términos generales siguen siendo 3, 2 y 1. La métrica es orientativa. Nunca la uses para decidir un descarte automático.
+
+Para repetir los controles sin consumir API, ejecuta `python -m pytest -q tests/test_refinement_policy.py tests/test_signature.py`. Los ejemplos son ficticios y las pruebas no realizan postulaciones.

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, NonNegativeInt
 
 
 class ContactInfo(BaseModel):
@@ -75,6 +75,15 @@ class ExperienceContextEntry(BaseModel):
     facts: list[EvidenceFact] = Field(default_factory=list)
 
 
+class ApprovedOpening(BaseModel):
+    """Private copy bound to one exact source bullet and employment period."""
+    source_line: str = Field(min_length=1)
+    dates: str
+    subject: str = Field(min_length=1)
+    en: str = ""
+    es: str = ""
+
+
 class BaseCVStore(BaseModel):
     """Editable base CV: the CV data plus the hidden real-context keyed by company name."""
     profile_id: str = "developer"
@@ -83,6 +92,9 @@ class BaseCVStore(BaseModel):
     cv: CVData = Field(default_factory=CVData)
     experience_context: dict[str, ExperienceContextEntry] = Field(default_factory=dict)
     profile_facts: list[str] = Field(default_factory=list)
+    approved_openings: dict[str, ApprovedOpening] = Field(default_factory=dict)
+    summary_translations: dict[str, str] = Field(default_factory=dict)
+    verified_years: dict[str, NonNegativeInt] = Field(default_factory=dict)
     # Verified, role-specific alternatives for a project, keyed by its exact name.
     project_angles: dict[str, dict[str, str]] = Field(default_factory=dict)
     # Candidate-authored specialties indexed by focus.language, e.g. backend.en.
@@ -145,6 +157,7 @@ class ATSScore(BaseModel):
     preferred_score: float = 0.0
     general_score: float = 0.0
     matched_keywords: list[str] = Field(default_factory=list)
+    alternatives: dict[str, list[str]] = Field(default_factory=dict)
     matched_evidence: dict[str, str] = Field(default_factory=dict)
     missing_keywords: list[str] = Field(default_factory=list)
     suggestions: list[str] = Field(default_factory=list)
@@ -162,6 +175,7 @@ class AdaptationResult(BaseModel):
     claim_review: ClaimReview = Field(default_factory=ClaimReview)
     record_id: str = ""
     quality_issues: list[str] = Field(default_factory=list)
+    refinement_notes: list[str] = Field(default_factory=list)
     evidence_questions: list[str] = Field(default_factory=list)
 
 

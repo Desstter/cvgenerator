@@ -7,6 +7,7 @@ skill inventory, technology lists, education and language proficiency.
 import re
 
 from app.models.schemas import CVData, ClaimReview
+from app.services.tenure import limits_from_context, tenure_issues
 
 UNSUPPORTED_TERMS = (
     "salesforce", "zendesk", "hubspot", "freshdesk", "genesys", "five9",
@@ -37,7 +38,7 @@ TRANSFERABLE_SIGNALS = {
 
 KNOWN_TECH_TERMS = (
     "spark", "airflow", "snowflake", "databricks", "kafka", "dbt", "bigquery", "pyspark",
-    "python", "django", "flask", "fastapi", "pytest", "javascript", "typescript",
+    "kotlin", "rxjs", "angularjs", "python", "django", "flask", "fastapi", "pytest", "javascript", "typescript",
     "react", "react native", "vue", "angular", "next.js", "node.js", "express",
     "nestjs", "java", "spring boot", ".net", "c#", "php", "laravel", "wordpress",
     "postgresql", "mysql", "sql server", "mongodb", "redis", "graphql", "rest api",
@@ -126,7 +127,10 @@ def _review_mutable_claims(original: CVData, adapted: CVData, real_context: str)
     """Block unsupported numbers/tools; surface all rewritten claims for human review."""
     unsupported: list[str] = []
     review_items: list[dict[str, str]] = []
-    global_source = _cv_text(original) + " " + real_context.lower()
+    # Numeric limits are evidence of duration only, never of prices or performance.
+    plain_context = "\n".join(line for line in real_context.splitlines()
+                              if not line.startswith("Verified years by scope: "))
+    global_source = _cv_text(original) + " " + plain_context.lower()
     records = [("summary", adapted.summary, original.summary, global_source,
                 [original.summary, *[exp.description for exp in original.experience],
                  *[project.description for project in original.projects]])]
@@ -148,8 +152,12 @@ def _review_mutable_claims(original: CVData, adapted: CVData, real_context: str)
         records.append((f"projects.{index}", new.description, old.description,
                         " ".join([old.description, *old.technologies]), [old.description]))
 
+    limits = limits_from_context(real_context)
     for path, text, previous, source, snippets in records:
+        unsupported.extend(f"{path}: {issue}" for issue in tenure_issues(text, limits, KNOWN_TECH_TERMS))
         supported_years = _supported_experience_years(text, source) if path == "summary" else set()
+        if limits and path == "summary":
+            supported_years.update(_supported_experience_years(text, f"{limits.get('overall', 0)} years"))
         for number in _numbers(text) - _numbers(source) - supported_years:
             unsupported.append(f"{path}: unsupported number or metric {number}")
         for term in KNOWN_TECH_TERMS:

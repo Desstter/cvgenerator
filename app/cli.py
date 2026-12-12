@@ -115,10 +115,13 @@ def inspect_record(root, record):
         "reviewed": record["reviewed"], "claim_review": snapshot["claim_review"],
         "quality": {
             "pdf_valid": not pdf_error, "pdf_error": pdf_error, "editorial_issues": issues,
+            "refinement_notes": snapshot.get("refinement_notes", []),
             "keyword_coverage": snapshot["coverage_after"],
             "note": "Local keyword coverage is not a hiring probability or an external ATS score. Agent review must evaluate relevance, factual support and presentation separately.",
         },
         "source_cv": snapshot["source_cv"], "adapted_cv": snapshot["adapted_cv"],
+        "ai_first_pass_cv": snapshot.get("ai_first_pass_cv"),
+        "refine_pass": snapshot.get("refine_pass"),
         "job_analysis": snapshot["job_analysis"], "real_context": snapshot.get("real_context", ""),
         "pdf_path": str(pdf),
         "review_template": {

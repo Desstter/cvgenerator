@@ -507,6 +507,25 @@ function showResults(result) {
   setBreakdownBar('gen-fill', 'gen-fill-before', 'gen-pct',
     after.general_score || 0, before.general_score || 0);
 
+  // Display the actual source text for keyboard, touch and desktop users.
+  const proof = document.getElementById('coverage-proof');
+  const evidence = Object.entries(after.matched_evidence || {});
+  const choices = Object.entries(after.alternatives || {});
+  proof.hidden = !evidence.length && !choices.length;
+  proof.open = false;
+  const proofList = proof.querySelector('dl');
+  proofList.replaceChildren();
+  for (const [key, line] of evidence) {
+    const term = document.createElement('dt');
+    term.textContent = key;
+    const excerpt = document.createElement('dd');
+    excerpt.textContent = line;
+    proofList.append(term, excerpt);
+  }
+  proof.querySelector('p').textContent = choices.length
+    ? 'One match satisfies each choice group. ' + choices.map(([, opts]) => opts.join(' or ')).join(' · ')
+    : '';
+
   // Matched keywords
   matchedKeywords.innerHTML = '';
   (result.ats_score.matched_keywords || []).forEach(kw => {
@@ -696,6 +715,7 @@ function showResults(result) {
   // Suggestions
   const suggestions = [
     ...(result.evidence_questions || []).map(question => 'Evidence gap: ' + question),
+    ...(result.refinement_notes || []).map(note => 'Evidence check: ' + note),
     ...(result.quality_issues || []).map(issue => 'Editorial check: ' + issue),
     ...(result.ats_score.suggestions || []),
   ];
@@ -842,6 +862,7 @@ function renderHistory(entries) {
           original_cv: snap.source_cv, adapted_cv: snap.adapted_cv,
           ats_score: snap.coverage_after, original_ats_score: snap.coverage_before,
           claim_review: snap.claim_review, job_analysis: snap.job_analysis,
+          refinement_notes: snap.refinement_notes || [],
           quality_issues: snap.quality_issues || [],
           evidence_questions: snap.evidence_questions || [],
           pdf_filename: full.pdf_filename, profile_id: full.profile_id, record_id: full.id,
@@ -1161,6 +1182,9 @@ async function saveCvStore(refs, saveBtn) {
     },
     experience_context,
     profile_facts: cvStore.profile_facts || [],
+    summary_translations: cvStore.summary_translations || {},
+    verified_years: cvStore.verified_years || {},
+    approved_openings: cvStore.approved_openings || {},
     project_angles: cvStore.project_angles || {},
     focus_headlines: cvStore.focus_headlines || {},
     excluded_projects: cvStore.excluded_projects || [],

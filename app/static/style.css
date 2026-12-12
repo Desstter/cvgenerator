@@ -905,3 +905,9 @@ select {
 @media (max-width: 600px) {
   .editor-grid { grid-template-columns: 1fr; }
 }
+
+.coverage-hint, #coverage-proof { margin-top: .75rem; font-size: .9rem; line-height: 1.5; }
+#coverage-proof { text-align: left; overflow-wrap: anywhere; }
+#coverage-proof summary { cursor: pointer; font-weight: 600; }
+#coverage-proof dt { margin-top: .7rem; font-weight: 650; }
+#coverage-proof dd { margin: .22rem 0 0; }
